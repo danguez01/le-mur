@@ -23,6 +23,7 @@ html,body{height:100%;overflow:hidden;cursor:none}
 @keyframes pulse{to{transform:translateX(-50%) scale(1.08)}}
 #qr{position:fixed;left:2.5vh;bottom:2.5vh;z-index:5;background:#fff;color:var(--ink);padding:1.4vh;border-radius:2vh;text-align:center;box-shadow:0 1vh 4vh #0008;font-weight:800;font-size:2.2vh;line-height:1.2}
 #qr img{display:block;width:20vh;height:20vh}
+#sig{position:fixed;left:3vh;top:3vh;z-index:5;font-size:2.2vh;font-weight:700;letter-spacing:.04em;color:#fff;opacity:.7;text-shadow:0 .3vh 1.5vh #000a}
 #cnt{position:fixed;right:3vh;top:3vh;z-index:5;background:#0008;padding:1vh 2.4vh;border-radius:99px;font-size:2.6vh}
 #title{position:fixed;right:3vh;bottom:3vh;z-index:5;font-size:4vh;font-weight:800;text-shadow:0 .4vh 2vh #000a;max-width:50vw;text-align:right}
 #title.brand{justify-content:flex-end}
@@ -36,6 +37,7 @@ html,body{height:100%;overflow:hidden;cursor:none}
 <div id="bg"></div>
 <div id="stage"></div>
 <div id="none">Le mur t'attend…<br>Scanne le QR code et lance la soirée ! 🎉</div>
+<div id="sig">Réalisé par wallovo.art</div>
 <div id="cnt">0</div>
 <div id="qr" hidden><img id="qrimg" alt="QR code"><div>Scanne<br>pour participer</div></div>
 <div id="title"></div>

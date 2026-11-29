@@ -66,7 +66,7 @@ const wrap = (ctx, text, maxW, maxLines) => {
 
 /* Dessine un Polaroïd : cadre blanc, photo à ses proportions d'origine (sans recadrer), légende en dessous. */
 export const drawPolaroid = (img, p, eventName) => {
-  const PW = 1000, SIDE = 48, TOP = 48, CAP = 230, MARGIN = 44;
+  const PW = 1000, SIDE = 48, TOP = 48, CAP = 280, MARGIN = 44;
   let PH = Math.round(img.height * PW / img.width);
   const PHc = Math.min(1400, Math.max(760, PH)); // proportions extrêmes : léger recadrage
   const fw = PW + SIDE * 2, fh = TOP + PHc + CAP;

@@ -116,6 +116,7 @@
     try { await Mur.api('/api/admin/logo', { method: 'DELETE', headers: H() }); cfg.logo = null; pending = null; syncLogo(); Mur.toast('Logo retiré ✔'); }
     catch (err) { Mur.toast(err.message, 4000); }
   };
+  let polaMod = null; // module Polaroïd, chargé au premier clic
   const grid = $('grid');
   const refresh = () => { $('count').textContent = grid.children.length + ' posts'; };
   const add = (p, top) => {
@@ -123,7 +124,24 @@
     const d = document.createElement('button'); d.className = 'del'; d.textContent = '✕'; d.title = 'Supprimer';
     d.onclick = async () => { if (!confirm('Supprimer cette publication ?')) return;
       try { await Mur.api('/api/posts/' + p.id, { method: 'DELETE', headers: H() }); } catch (e) { Mur.toast(e.message); } };
-    el.appendChild(d); top ? grid.prepend(el) : grid.appendChild(el);
+    el.appendChild(d);
+    if (p.image) {
+      const b = document.createElement('button'); b.className = 'del'; b.textContent = '📸'; b.title = 'Télécharger ce Polaroïd';
+      b.style.cssText = 'right:auto;left:-8px;background:var(--yellow,#ffd23f);color:#111';
+      b.onclick = async () => {
+        b.disabled = true; b.textContent = '⏳';
+        try {
+          polaMod = polaMod || await import('/polaroid.js?key=' + encodeURIComponent(key));
+          const blob = await polaMod.renderPolaroid(p, { headers: H(), eventName: cfg.eventName });
+          const t = new Date(p.createdAt), hm = String(t.getHours()).padStart(2, '0') + String(t.getMinutes()).padStart(2, '0');
+          const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'polaroid-' + polaMod.slug(p.name) + '-' + hm + '.jpg';
+          document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+        } catch (e) { Mur.toast('Export impossible : ' + e.message, 5000); }
+        finally { b.disabled = false; b.textContent = '📸'; }
+      };
+      el.appendChild(b);
+    }
+    top ? grid.prepend(el) : grid.appendChild(el);
   };
   (await Mur.api('/api/posts')).sort((a, b) => b.createdAt - a.createdAt).forEach((p) => add(p));
   refresh();

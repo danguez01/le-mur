@@ -95,21 +95,31 @@ export const drawPolaroid = (img, p, eventName) => {
   return c;
 };
 
-const slug = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase().slice(0, 24) || 'invite';
+export const slug = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase().slice(0, 24) || 'invite';
+
+let fontsReady = null; // les polices ne se chargent qu'une fois
+const loadFonts = () => fontsReady || (fontsReady = Promise.all([document.fonts.load('700 84px "Caveat Mur"'), document.fonts.load('58px "Caveat Mur"')]).catch(() => {})); // sans effet si la police est indisponible : repli sur les polices système
+
+/* Un seul Polaroïd : renvoie un Blob JPEG. Lève une erreur en cas d'échec. */
+export const renderPolaroid = async (p, { headers = {}, eventName = '' } = {}) => {
+  await loadFonts();
+  const r = await fetch(p.image, { headers }); if (!r.ok) throw new Error('HTTP ' + r.status);
+  const img = await createImageBitmap(await r.blob(), { imageOrientation: 'from-image' });
+  const c = drawPolaroid(img, p, eventName); img.close && img.close();
+  const out = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.92));
+  if (!out) throw new Error('export image');
+  return out;
+};
 
 /* posts : liste de l'API. Renvoie { blob, count, skipped }. */
 export const buildPolaroidZip = async (posts, { headers = {}, eventName = '', onProgress = () => {} } = {}) => {
-  try { await Promise.all([document.fonts.load('700 84px "Caveat Mur"'), document.fonts.load('58px "Caveat Mur"')]); } catch (_) {} // sans effet si la police est indisponible : repli sur les polices système
+  await loadFonts();
   const list = posts.filter((p) => p.image).sort((a, b) => a.createdAt - b.createdAt);
   const skipped = posts.length - list.length, zip = makeZip();
   let done = 0, failed = 0;
   for (const p of list) {
     try {
-      const r = await fetch(p.image, { headers }); if (!r.ok) throw new Error('HTTP ' + r.status);
-      const img = await createImageBitmap(await r.blob(), { imageOrientation: 'from-image' });
-      const c = drawPolaroid(img, p, eventName); img.close && img.close();
-      const out = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.92));
-      if (!out) throw new Error('export image');
+      const out = await renderPolaroid(p, { headers, eventName });
       await zip.add('polaroid-' + String(done + 1).padStart(3, '0') + '-' + slug(p.name) + '.jpg', out);
       done++;
     } catch (_) { failed++; }

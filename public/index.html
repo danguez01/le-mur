@@ -141,7 +141,7 @@
 
   let cur = null, drag = null;
   cv.addEventListener('pointerdown', (e) => {
-    e.preventDefault(); cv.setPointerCapture(e.pointerId);
+    e.preventDefault(); cv.setPointerCapture(e.pointerId); $('emojis').hidden = true; // toucher le dessin ferme le panneau d'emojis
     const [x, y] = pos(e);
     if (S.tool === 'draw') {
       cur = { c: S.color, w: S.w, pts: [[x, y]] }; S.strokes.push(cur); redraw();

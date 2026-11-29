@@ -1,6 +1,8 @@
+/* Écriture manuscrite hébergée sur le serveur : identique sur téléphone, télé et ordinateur (Caveat, licence OFL) */
+@font-face{font-family:"Caveat Mur";src:url(/fonts/caveat-latin.woff2) format("woff2");font-weight:400 700;font-display:swap}
 :root{--bg:#15101f;--bg2:#1f1830;--card:#fff;--ink:#241b33;--muted:#9b90b3;--pink:#ff5d8f;--yellow:#ffd23f;--teal:#36d6b5;--r:18px;
 [hidden]{display:none !important}
---hand:"Bradley Hand","Segoe Print","Marker Felt","Comic Sans MS",cursive}
+--hand:"Caveat Mur","Bradley Hand","Segoe Print","Marker Felt","Comic Sans MS",cursive}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;min-height:100%;background:var(--bg);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 body{background:radial-gradient(1200px 600px at 10% -10%,#3a1f5c55,transparent),radial-gradient(900px 500px at 100% 0,#ff5d8f22,transparent),var(--bg);min-height:100vh}
@@ -82,3 +84,7 @@ body.land .fab{padding:10px 16px;bottom:calc(8px + env(safe-area-inset-bottom))}
 .brand{display:flex;align-items:center;gap:.45em}
 .brandlogo{height:1.5em;width:auto;max-width:5em;object-fit:contain;flex:0 0 auto}
 .sub.brand{font-size:22px;font-weight:700;color:#fff;margin-bottom:14px}
+/* Emojis : panneau flottant au-dessus du bouton Poster, toujours visible (petits écrans) */
+.emojis{position:fixed;z-index:31;left:50%;transform:translateX(-50%);width:min(536px,calc(100% - 24px));bottom:calc(84px + env(safe-area-inset-bottom));max-height:45vh;overflow-y:auto;margin:0;box-shadow:0 -6px 30px #000a;border:1px solid #ffffff1f}
+.emojis{grid-template-columns:repeat(8,minmax(0,1fr))}
+.emojis button{font-size:24px;padding:4px 0}

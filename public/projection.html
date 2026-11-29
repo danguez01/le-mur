@@ -73,8 +73,15 @@ html,body{height:100%;overflow:hidden;cursor:none}
     render(p, isNew);
     timer = setTimeout(next, SLIDE_MS);
   };
-  const load = async () => { try { posts = (await Mur.api('/api/posts')).sort((a, b) => a.createdAt - b.createdAt); idx = posts.length - 1; updateCount(); } catch (_) {} };
+  const load = async () => { try { posts = (await Mur.api('/api/posts')).sort((a, b) => a.createdAt - b.createdAt); updateCount();
+    // garder la position dans le diaporama ; si la photo affichée a été effacée, passer à la suivante
+    const i = showing ? posts.findIndex((p) => p.id === showing) : -1;
+    if (i >= 0) idx = i; else if (showing) { idx = Math.min(idx, posts.length) - 1; next(); } else idx = posts.length - 1;
+  } catch (_) {} };
   await load(); next();
+  // Filet de sécurité : si le temps réel s'est figé (veille, Wi-Fi), on resynchronise.
+  setInterval(load, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 
   Mur.stream({
     post: (p) => { posts.push(p); queue.push(p.id); updateCount(); if (queue.length === 1) next(); },

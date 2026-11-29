@@ -62,16 +62,20 @@
   } catch (e) { Mur.toast('Connexion difficile… on réessaie'); }
   refresh();
 
+  const resync = async () => {
+    try { const list = await Mur.api('/api/posts'); const ids = new Set(list.map((p) => p.id));
+      [...grid.children].forEach((el) => { if (!ids.has(el.dataset.id)) el.remove(); });
+      list.sort((a, b) => a.createdAt - b.createdAt).forEach((p) => { if (!find(p.id)) grid.prepend(Mur.polaroid(p, opts(false))); });
+      refresh(); } catch (_) {}
+  };
+  // Filet de sécurité : si le temps réel s'est figé (veille, Wi-Fi), on resynchronise.
+  setInterval(resync, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) resync(); });
   Mur.stream({
     post: (p) => { if (find(p.id)) return; grid.prepend(Mur.polaroid(p, opts(true))); refresh(); },
     delete: (d) => remove(d.id),
     react: (d) => { const el = find(d.id); if (el) Mur.renderReactions(el, d.reactions, cfg.reactions, react); },
-    open: async () => { // après une coupure : resynchroniser
-      try { const list = await Mur.api('/api/posts'); const ids = new Set(list.map((p) => p.id));
-        [...grid.children].forEach((el) => { if (!ids.has(el.dataset.id)) el.remove(); });
-        list.sort((a, b) => a.createdAt - b.createdAt).forEach((p) => { if (!find(p.id)) grid.prepend(Mur.polaroid(p, opts(false))); });
-        refresh(); } catch (_) {}
-    }
+    open: () => resync() // après une coupure : resynchroniser
   });
   setInterval(() => document.querySelectorAll('.age').forEach((a) => { a.textContent = Mur.ago(+a.dataset.t); }), 30000);
 })();

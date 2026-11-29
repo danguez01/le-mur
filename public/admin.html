@@ -64,9 +64,9 @@
   $('pola').onclick = async () => {
     const btn = $('pola'), label = btn.textContent; btn.disabled = true; btn.textContent = '⏳ Préparation…';
     try {
-      const { buildPolaroidZip } = await import('/polaroid.js');
-      const posts = await Mur.api('/api/posts');
-      const r = await buildPolaroidZip(posts, { eventName: cfg.eventName, onProgress: (i, n) => { btn.textContent = '⏳ Polaroïd ' + i + ' / ' + n; } });
+      const { buildPolaroidZip } = await import('/polaroid.js?key=' + encodeURIComponent(key));
+      const posts = await Mur.api('/api/posts', { headers: H() });
+      const r = await buildPolaroidZip(posts, { headers: H(), eventName: cfg.eventName, onProgress: (i, n) => { btn.textContent = '⏳ Polaroïd ' + i + ' / ' + n; } });
       if (!r.count) { Mur.toast('Aucune photo à exporter.', 4000); return; }
       const a = document.createElement('a'); a.href = URL.createObjectURL(r.blob); a.download = 'le-mur-polaroids.zip';
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);

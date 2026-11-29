@@ -39,6 +39,12 @@ const makeZip = () => {
 
 const FONT = '"Bradley Hand","Segoe Print","Comic Sans MS","Marker Felt",cursive';
 
+const fit = (ctx, s, maxW) => {
+  s = String(s || ''); if (ctx.measureText(s).width <= maxW) return s;
+  while (s.length > 1 && ctx.measureText(s + '…').width > maxW) s = s.slice(0, -1);
+  return s.replace(/[\s,.;:!?]+$/, '') + '…';
+};
+
 const wrap = (ctx, text, maxW, maxLines) => {
   const words = String(text || '').split(/\s+/).filter(Boolean), lines = []; let cur = '';
   for (const w of words) {
@@ -54,7 +60,7 @@ const wrap = (ctx, text, maxW, maxLines) => {
     while (l.length > 1 && ctx.measureText(l + '…').width > maxW) l = l.slice(0, -1);
     lines[maxLines - 1] = l.replace(/[\s,.;:!?]+$/, '') + '…';
   }
-  return lines;
+  return lines.map((l) => fit(ctx, l, maxW));
 };
 
 /* Dessine un Polaroïd : cadre blanc, photo à ses proportions d'origine (sans recadrer), légende en dessous. */
@@ -76,8 +82,7 @@ export const drawPolaroid = (img, p, eventName) => {
   const cx = MARGIN + fw / 2, top = py + PHc;
   x.textAlign = 'center'; x.fillStyle = '#2b2b2b'; x.textBaseline = 'alphabetic';
   x.font = '700 66px ' + FONT;
-  let name = String(p.name || ''); while (name.length > 1 && x.measureText(name).width > PW) name = name.slice(0, -1);
-  x.fillText(name, cx, top + 84);
+  x.fillText(fit(x, p.name, PW), cx, top + 84);
   if (p.text) {
     x.font = '44px ' + FONT; x.fillStyle = '#444';
     wrap(x, p.text, PW, 2).forEach((l, i) => x.fillText(l, cx, top + 140 + i * 52));
@@ -92,13 +97,13 @@ export const drawPolaroid = (img, p, eventName) => {
 const slug = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase().slice(0, 24) || 'invite';
 
 /* posts : liste de l'API. Renvoie { blob, count, skipped }. */
-export const buildPolaroidZip = async (posts, { eventName = '', onProgress = () => {} } = {}) => {
+export const buildPolaroidZip = async (posts, { headers = {}, eventName = '', onProgress = () => {} } = {}) => {
   const list = posts.filter((p) => p.image).sort((a, b) => a.createdAt - b.createdAt);
   const skipped = posts.length - list.length, zip = makeZip();
   let done = 0, failed = 0;
   for (const p of list) {
     try {
-      const r = await fetch(p.image); if (!r.ok) throw new Error('HTTP ' + r.status);
+      const r = await fetch(p.image, { headers }); if (!r.ok) throw new Error('HTTP ' + r.status);
       const img = await createImageBitmap(await r.blob(), { imageOrientation: 'from-image' });
       const c = drawPolaroid(img, p, eventName); img.close && img.close();
       const out = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.92));

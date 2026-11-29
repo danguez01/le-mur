@@ -21,6 +21,7 @@
       <a class="btn alt" href="/projection" target="_blank">📺 Projection (touche F = plein écran)</a>
       <a class="btn alt" id="qrlink" target="_blank">🔳 QR code à imprimer</a>
       <a class="btn yellow" id="zip">⬇️ Tout télécharger (zip)</a>
+      <button class="btn yellow" id="pola" type="button">📸 Photos en Polaroïd (zip)</button>
     </div>
     <div class="card stack" style="margin-top:12px"><b>Lien d'invitation (contient le code de soirée)</b>
       <input id="invite" type="text" readonly><button class="btn small alt" id="copy">Copier le lien</button>
@@ -59,6 +60,20 @@
   try { const l = await Mur.api('/api/admin/link', { headers: H() }); $('invite').value = l.url; } catch (_) {}
   $('copy').onclick = async () => { try { await navigator.clipboard.writeText($('invite').value); Mur.toast('Lien copié ✔'); } catch (_) { $('invite').select(); Mur.toast('Sélectionné : copie-le à la main'); } };
   let cfg = await Mur.config();
+  /* ----- Export Polaroïd (fait dans le navigateur, rien de plus côté serveur) ----- */
+  $('pola').onclick = async () => {
+    const btn = $('pola'), label = btn.textContent; btn.disabled = true; btn.textContent = '⏳ Préparation…';
+    try {
+      const { buildPolaroidZip } = await import('/polaroid.js');
+      const posts = await Mur.api('/api/posts');
+      const r = await buildPolaroidZip(posts, { eventName: cfg.eventName, onProgress: (i, n) => { btn.textContent = '⏳ Polaroïd ' + i + ' / ' + n; } });
+      if (!r.count) { Mur.toast('Aucune photo à exporter.', 4000); return; }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(r.blob); a.download = 'le-mur-polaroids.zip';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      Mur.toast(r.count + ' Polaroïds ✔' + (r.skipped ? ' (' + r.skipped + ' mot(s) sans photo ignoré(s))' : '') + (r.failed ? ' — ' + r.failed + ' en échec' : ''), 6000);
+    } catch (e) { Mur.toast('Export impossible : ' + e.message, 5000); }
+    finally { btn.disabled = false; btn.textContent = label; }
+  };
   /* ----- Logo ----- */
   let pending = null; // data URL prête à envoyer
   const showPrev = (url) => {

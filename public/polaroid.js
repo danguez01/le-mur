@@ -89,9 +89,9 @@ export const drawPolaroid = (img, p, eventName) => {
     wrap(x, p.text, PW, 2).forEach((l, i) => x.fillText(l, cx, top + 146 + i * 56));
   }
   x.font = '28px system-ui, sans-serif'; x.fillStyle = '#8a857b';
-  x.textAlign = 'left'; x.fillText(eventName || '', MARGIN + SIDE, MARGIN + fh - 36);
-  x.textAlign = 'right';
-  x.fillText(new Date(p.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }), MARGIN + fw - SIDE, MARGIN + fh - 36);
+  const hh = new Date(p.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  x.textAlign = 'left'; x.fillText(fit(x, (eventName ? eventName + ' · ' : '') + hh, PW * 0.5), MARGIN + SIDE, MARGIN + fh - 36);
+  x.textAlign = 'right'; x.fillText('Réalisé par wallovo.art', MARGIN + fw - SIDE, MARGIN + fh - 36);
   return c;
 };
 

@@ -37,7 +37,8 @@ const makeZip = () => {
   };
 };
 
-const FONT = '"Bradley Hand","Segoe Print","Comic Sans MS","Marker Felt",cursive';
+// Caveat hébergée sur le serveur (déclarée dans style.css) ; les polices système ne servent que de repli
+const FONT = '"Caveat Mur","Bradley Hand","Segoe Print","Comic Sans MS","Marker Felt",cursive';
 
 const fit = (ctx, s, maxW) => {
   s = String(s || ''); if (ctx.measureText(s).width <= maxW) return s;
@@ -81,11 +82,11 @@ export const drawPolaroid = (img, p, eventName) => {
   x.strokeStyle = 'rgba(0,0,0,.10)'; x.lineWidth = 2; x.strokeRect(px, py, PW, PHc);
   const cx = MARGIN + fw / 2, top = py + PHc;
   x.textAlign = 'center'; x.fillStyle = '#2b2b2b'; x.textBaseline = 'alphabetic';
-  x.font = '700 66px ' + FONT;
+  x.font = '700 84px ' + FONT;
   x.fillText(fit(x, p.name, PW), cx, top + 84);
   if (p.text) {
-    x.font = '44px ' + FONT; x.fillStyle = '#444';
-    wrap(x, p.text, PW, 2).forEach((l, i) => x.fillText(l, cx, top + 140 + i * 52));
+    x.font = '58px ' + FONT; x.fillStyle = '#444';
+    wrap(x, p.text, PW, 2).forEach((l, i) => x.fillText(l, cx, top + 146 + i * 56));
   }
   x.font = '28px system-ui, sans-serif'; x.fillStyle = '#8a857b';
   x.textAlign = 'left'; x.fillText(eventName || '', MARGIN + SIDE, MARGIN + fh - 36);
@@ -98,6 +99,7 @@ const slug = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').rep
 
 /* posts : liste de l'API. Renvoie { blob, count, skipped }. */
 export const buildPolaroidZip = async (posts, { headers = {}, eventName = '', onProgress = () => {} } = {}) => {
+  try { await Promise.all([document.fonts.load('700 84px "Caveat Mur"'), document.fonts.load('58px "Caveat Mur"')]); } catch (_) {} // sans effet si la police est indisponible : repli sur les polices système
   const list = posts.filter((p) => p.image).sort((a, b) => a.createdAt - b.createdAt);
   const skipped = posts.length - list.length, zip = makeZip();
   let done = 0, failed = 0;

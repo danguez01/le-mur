@@ -101,7 +101,7 @@ const Mur = (() => {
         const file = new File([f.blob], f.name, { type: 'image/jpeg' });
         if (!navigator.canShare || !navigator.canShare({ files: [file] })) { mode = 'save'; }
         else {
-          try { await navigator.share({ files: [file] }); return; }
+          try { await navigator.share({ files: [file], title: 'Mon Polaroïd', text: 'Voici mon Polaroïd sur wallovo.art 📸' }); return; }
           catch (e) {
             if (e && e.name === 'AbortError') return;
             if (e && e.name === 'NotAllowedError') { toast('Appuie encore sur ' + label + ' pour enregistrer'); return; } // le Polaroïd est prêt : le 2e appui est immédiat

@@ -59,21 +59,15 @@ const Mur = (() => {
     const b = document.createElement('span'); b.className = 'age'; b.dataset.t = p.createdAt; b.textContent = ago(p.createdAt);
     who.append(a, b); el.appendChild(who);
     if (!o.readonly && p.image) {
-      // iPhone/iPad : un téléchargement irait dans Fichiers ; 💾 ouvre le menu de partage avec l'image seule (iOS ne propose
-      // « Enregistrer l'image » = Photos que si tout ce qui est partagé est une image). Ailleurs : 💾 télécharge le fichier.
-      // 📤 (si le navigateur sait partager un fichier) : menu de partage avec l'image et le texte « wallovo.art ».
-      const ios = viaPartage();
-      const dl = document.createElement('button'); dl.className = 'dl'; dl.textContent = '💾';
-      dl.title = ios ? 'Enregistrer dans Photos ou partager ce Polaroïd' : 'Enregistrer ce Polaroïd';
+      // Un seul bouton 📤. Si le navigateur sait partager un fichier : menu de partage avec l'image seule (sur iPhone,
+      // « Enregistrer l'image » = Photos n'est proposé que si tout ce qui est partagé est une image ; la mention wallovo.art
+      // est dans le pied du Polaroïd). Sinon : téléchargement du fichier.
+      const can = canShareFiles();
+      const dl = document.createElement('button'); dl.className = 'dl'; dl.textContent = '📤';
+      dl.title = can ? 'Enregistrer ou partager ce Polaroïd' : 'Enregistrer ce Polaroïd';
       dl.onpointerdown = () => { polaFile(p).catch(() => {}); }; // prépare l'image dès le toucher : le menu s'ouvre plus vite
-      dl.onclick = () => savePolaroid(p, ios ? 'photos' : 'save', dl);
+      dl.onclick = () => savePolaroid(p, can ? 'share' : 'save', dl);
       el.appendChild(dl);
-      if (canShareFiles()) {
-        const sh = document.createElement('button'); sh.className = 'dl sh'; sh.title = 'Partager ce Polaroïd'; sh.textContent = '📤';
-        sh.onpointerdown = () => { polaFile(p).catch(() => {}); };
-        sh.onclick = () => savePolaroid(p, 'share', sh);
-        el.appendChild(sh);
-      }
     }
     if (!o.readonly) {
       const rx = document.createElement('div'); rx.className = 'rx'; rx.dataset.rx = '1'; el.appendChild(rx);
@@ -88,8 +82,6 @@ const Mur = (() => {
   };
   /* Polaroïd d'une photo, fabriqué sur le téléphone (rien de plus côté serveur) : enregistrer ou partager */
   const canShareFiles = () => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File([''], 'a.jpg', { type: 'image/jpeg' })] })); } catch (_) { return false; } };
-  const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const viaPartage = () => isIOS() && canShareFiles();
   const polaCache = new Map();
   const polaFile = (p) => {
     if (polaCache.has(p.id)) return polaCache.get(p.id);
@@ -107,14 +99,14 @@ const Mur = (() => {
     const label = btn.textContent; btn.disabled = true; btn.textContent = '⏳';
     try {
       const f = await polaFile(p);
-      if (mode === 'share' || mode === 'photos') {
+      if (mode === 'share') {
         const file = new File([f.blob], f.name, { type: 'image/jpeg' });
         if (!navigator.canShare || !navigator.canShare({ files: [file] })) { mode = 'save'; }
         else {
-          try { await navigator.share(mode === 'share' ? { files: [file], title: 'Mon Polaroïd', text: 'Voici mon Polaroïd sur wallovo.art 📸' } : { files: [file] }); return; }
+          try { await navigator.share({ files: [file] }); return; }
           catch (e) {
             if (e && e.name === 'AbortError') return;
-            if (e && e.name === 'NotAllowedError') { toast('Appuie encore sur ' + label + (mode === 'share' ? ' pour partager' : ' pour enregistrer')); return; } // le Polaroïd est prêt : le 2e appui est immédiat
+            if (e && e.name === 'NotAllowedError') { toast('Appuie encore sur ' + label); return; } // le Polaroïd est prêt : le 2e appui est immédiat
             mode = 'save';
           }
         }

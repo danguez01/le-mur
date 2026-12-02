@@ -59,14 +59,13 @@ const Mur = (() => {
     const b = document.createElement('span'); b.className = 'age'; b.dataset.t = p.createdAt; b.textContent = ago(p.createdAt);
     who.append(a, b); el.appendChild(who);
     if (!o.readonly && p.image) {
-      const dl = document.createElement('button'); dl.className = 'dl'; dl.title = 'Enregistrer ce Polaroïd'; dl.textContent = '💾';
-      dl.onclick = () => savePolaroid(p, 'save', dl);
+      // Sur téléphone : le menu de partage propose « Enregistrer l'image » (dans Photos) et les applis (WhatsApp, Instagram…).
+      // Ailleurs (ordinateur) : téléchargement du fichier.
+      const dl = document.createElement('button'); dl.className = 'dl'; dl.textContent = '💾';
+      dl.title = canShareFiles() ? 'Enregistrer dans Photos ou partager ce Polaroïd' : 'Enregistrer ce Polaroïd';
+      dl.onpointerdown = () => { polaFile(p).catch(() => {}); }; // prépare l'image dès le toucher : le menu s'ouvre plus vite
+      dl.onclick = () => savePolaroid(p, canShareFiles() ? 'share' : 'save', dl);
       el.appendChild(dl);
-      if (navigator.canShare) {
-        const sh = document.createElement('button'); sh.className = 'dl sh'; sh.title = 'Partager ce Polaroïd'; sh.textContent = '📤';
-        sh.onclick = () => savePolaroid(p, 'share', sh);
-        el.appendChild(sh);
-      }
     }
     if (!o.readonly) {
       const rx = document.createElement('div'); rx.className = 'rx'; rx.dataset.rx = '1'; el.appendChild(rx);
@@ -80,14 +79,19 @@ const Mur = (() => {
     return el;
   };
   /* Polaroïd d'une photo, fabriqué sur le téléphone (rien de plus côté serveur) : enregistrer ou partager */
+  const canShareFiles = () => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File([''], 'a.jpg', { type: 'image/jpeg' })] })); } catch (_) { return false; } };
   const polaCache = new Map();
-  const polaFile = async (p) => {
+  const polaFile = (p) => {
     if (polaCache.has(p.id)) return polaCache.get(p.id);
-    const [m, cfg] = await Promise.all([import('/polaroid.js'), config()]);
-    const blob = await m.renderPolaroid(p, { eventName: cfg.eventName });
-    const t = new Date(p.createdAt), hm = String(t.getHours()).padStart(2, '0') + String(t.getMinutes()).padStart(2, '0');
-    const f = { blob, name: 'polaroid-' + m.slug(p.name) + '-' + hm + '.jpg' };
-    polaCache.set(p.id, f); return f;
+    const pr = (async () => {
+      const [m, cfg] = await Promise.all([import('/polaroid.js'), config()]);
+      const blob = await m.renderPolaroid(p, { eventName: cfg.eventName });
+      const t = new Date(p.createdAt), hm = String(t.getHours()).padStart(2, '0') + String(t.getMinutes()).padStart(2, '0');
+      return { blob, name: 'polaroid-' + m.slug(p.name) + '-' + hm + '.jpg' };
+    })();
+    polaCache.set(p.id, pr);
+    pr.catch(() => polaCache.delete(p.id)); // en cas d'échec, on pourra réessayer
+    return pr;
   };
   const savePolaroid = async (p, mode, btn) => {
     const label = btn.textContent; btn.disabled = true; btn.textContent = '⏳';
@@ -97,10 +101,10 @@ const Mur = (() => {
         const file = new File([f.blob], f.name, { type: 'image/jpeg' });
         if (!navigator.canShare || !navigator.canShare({ files: [file] })) { mode = 'save'; }
         else {
-          try { await navigator.share({ files: [file], title: 'Mon Polaroïd' }); return; }
+          try { await navigator.share({ files: [file] }); return; }
           catch (e) {
             if (e && e.name === 'AbortError') return;
-            if (e && e.name === 'NotAllowedError') { toast('Appuie encore sur 📤 pour partager'); return; } // le Polaroïd est prêt : le 2e appui est immédiat
+            if (e && e.name === 'NotAllowedError') { toast('Appuie encore sur ' + label + ' pour enregistrer'); return; } // le Polaroïd est prêt : le 2e appui est immédiat
             mode = 'save';
           }
         }

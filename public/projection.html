@@ -9,13 +9,24 @@
 <style>
 html,body{height:100%;overflow:hidden;cursor:none}
 #bg{position:fixed;inset:-5%;background-size:cover;background-position:center;filter:blur(40px) brightness(.45) saturate(1.3);transition:background-image .8s;z-index:0}
-#stage{position:fixed;inset:0;display:grid;place-items:center;z-index:1;padding:3vh 3vw 3vh 3vw}
-.slide{max-height:88vh;max-width:min(70vw,900px);animation:in .9s cubic-bezier(.2,1.2,.4,1) both;transform:rotate(var(--rot,0deg));font-size:calc(1vh + .6vw)}
-.slide.pol{padding:1.2vh 1.2vh 2vh;max-width:min(60vw,70vh);min-width:min(46vw,64vh)}
-.slide.pol img{max-height:68vh;width:auto;max-width:100%;margin:0 auto}
-.slide .cap,.slide .note{font-size:3.2vh}
-.slide .note{font-size:5vh;padding:4vh}
-.slide .who{font-size:2vh}
+#stage{position:fixed;inset:0;z-index:1;padding:10vh 2.5vw 4vh;display:grid;gap:2.5vh 2vw;align-items:center;justify-items:center;grid-template-columns:repeat(4,1fr);grid-template-rows:100%}
+#stage.n1{grid-template-columns:1fr}
+#stage.n2{grid-template-columns:repeat(2,1fr)}
+#stage.n3{grid-template-columns:repeat(3,1fr)}
+.slide{width:100%;max-width:min(100%,56vh);animation:in .9s cubic-bezier(.2,1.2,.4,1) both;transform:rotate(var(--rot,0deg));font-size:calc(1vh + .6vw);min-width:0}
+.slide.pol{padding:1vh 1vh 1.6vh}
+.slide.pol img{max-height:52vh;width:auto;max-width:100%;margin:0 auto}
+.slide .cap{font-size:2.6vh}
+.slide .note{font-size:3.6vh;padding:2.4vh}
+.slide .who{font-size:1.7vh}
+/* QR affiché (admin connecté) : on lui laisse la place en bas à gauche */
+#stage.qr:not(.n1){padding-bottom:32vh}
+#stage.qr:not(.n1) .slide.pol img{max-height:46vh}
+#stage.n1 .slide{max-width:min(60vw,70vh)}
+#stage.n1 .slide.pol img{max-height:66vh}
+#stage.n1 .slide .cap{font-size:3.2vh}
+#stage.n1 .slide .note{font-size:5vh;padding:4vh}
+#stage.n1 .slide .who{font-size:2vh}
 @keyframes in{0%{opacity:0;transform:translateY(8vh) rotate(calc(var(--rot,0deg) - 6deg)) scale(.85)}100%{opacity:1}}
 .slide.out{animation:out .5s ease-in both}
 @keyframes out{to{opacity:0;transform:translateY(-6vh) scale(.92)}}
@@ -50,35 +61,52 @@ html,body{height:100%;overflow:hidden;cursor:none}
   Mur.brand(document.getElementById('title'), cfg, 1.8);
   // Le QR contient le code de soirée : il n'est affiché que depuis un navigateur où l'admin s'est connecté.
   try { const k = Mur.LS('mur_admin'); if (k) { const r = await fetch('/qr.svg', { headers: { 'x-admin-key': k } });
-    if (r.ok) { document.getElementById('qrimg').src = URL.createObjectURL(await r.blob()); document.getElementById('qr').hidden = false; } } } catch (_) {}
-  let posts = [], idx = -1, queue = [], timer = null, showing = null;
-  const SLIDE_MS = 7000;
+    if (r.ok) { document.getElementById('qrimg').src = URL.createObjectURL(await r.blob()); document.getElementById('qr').hidden = false; stage.classList.add('qr'); } } } catch (_) {}
+  // Quatre photos en même temps, en rangée (les selfies sont en portrait).
+  const MAX = 4, FILL_MS = 900, STEP_MS = 3500;
+  let posts = [], idx = -1, queue = [], timer = null, cursor = 0, lastId = null;
+  const slots = [];
+  const want = () => Math.min(MAX, posts.length);
+  const layout = () => { stage.classList.remove('n1', 'n2', 'n3'); if (slots.length && slots.length < MAX) stage.classList.add('n' + slots.length); };
+  const dropSlot = (id) => {
+    const i = slots.findIndex((e) => e.dataset.id === id);
+    if (i < 0) return false;
+    slots[i].remove(); slots.splice(i, 1); if (cursor > i) cursor--; layout(); return true;
+  };
 
-  const render = (p, isNew) => {
-    const old = stage.firstElementChild;
-    if (old) { old.classList.add('out'); setTimeout(() => old.remove(), 450); }
+  const place = (p, isNew) => {
     const el = Mur.polaroid(p, { readonly: true });
-    el.classList.add('slide');
-    stage.appendChild(el);
+    el.classList.add('slide'); el.dataset.id = p.id;
+    if (slots.length < want()) { slots.push(el); stage.appendChild(el); }
+    else { cursor %= slots.length; slots[cursor].replaceWith(el); slots[cursor] = el; cursor++; }
+    layout();
+    lastId = p.id;
     bg.style.backgroundImage = p.image ? 'url("' + p.image + '")' : 'none';
-    showing = p.id;
     const b = document.getElementById('badge'); if (b) b.remove();
-    if (isNew) { const d = document.createElement('div'); d.id = 'badge'; d.textContent = '✨ Nouveau !'; document.body.appendChild(d); setTimeout(() => d.remove(), SLIDE_MS - 500); }
+    if (isNew) { const d = document.createElement('div'); d.id = 'badge'; d.textContent = '✨ Nouveau !'; document.body.appendChild(d); setTimeout(() => d.remove(), 7500); }
   };
   const updateCount = () => { document.getElementById('cnt').textContent = posts.length + ' 📷'; document.getElementById('none').style.display = posts.length ? 'none' : 'grid'; };
+  // Photo suivante : d'abord les nouvelles arrivées, sinon la suivante du diaporama qui n'est pas déjà à l'écran.
+  const pick = () => {
+    while (queue.length) { const id = queue.shift(); const p = posts.find((x) => x.id === id); if (p) return [p, true]; }
+    const shown = new Set(slots.map((e) => e.dataset.id));
+    for (let i = 0; i < posts.length; i++) { idx = (idx + 1) % posts.length; if (!shown.has(posts[idx].id)) return [posts[idx], false]; }
+    return [null, false];
+  };
   const next = () => {
     clearTimeout(timer);
     if (!posts.length) { timer = setTimeout(next, 2000); return; }
-    let p, isNew = false;
-    if (queue.length) { const id = queue.shift(); p = posts.find((x) => x.id === id); isNew = true; }
-    if (!p) { idx = (idx + 1) % posts.length; p = posts[idx]; }
-    render(p, isNew);
-    timer = setTimeout(next, SLIDE_MS);
+    const [p, isNew] = pick();
+    if (p) place(p, isNew);
+    timer = setTimeout(next, slots.length < want() ? FILL_MS : STEP_MS);
   };
   const load = async () => { try { posts = (await Mur.api('/api/posts')).sort((a, b) => a.createdAt - b.createdAt); updateCount();
-    // garder la position dans le diaporama ; si la photo affichée a été effacée, passer à la suivante
-    const i = showing ? posts.findIndex((p) => p.id === showing) : -1;
-    if (i >= 0) idx = i; else if (showing) { idx = Math.min(idx, posts.length) - 1; next(); } else idx = posts.length - 1;
+    // retirer ce qui a été effacé, garder la position dans le diaporama
+    let dropped = false;
+    slots.map((e) => e.dataset.id).filter((id) => !posts.some((p) => p.id === id)).forEach((id) => { dropSlot(id); dropped = true; });
+    const i = lastId ? posts.findIndex((p) => p.id === lastId) : -1;
+    idx = i >= 0 ? i : posts.length - 1;
+    if (dropped) next();
   } catch (_) {} };
   await load(); next();
   // Filet de sécurité : si le temps réel s'est figé (veille, Wi-Fi), on resynchronise.
@@ -87,7 +115,7 @@ html,body{height:100%;overflow:hidden;cursor:none}
 
   Mur.stream({
     post: (p) => { posts.push(p); queue.push(p.id); updateCount(); if (queue.length === 1) next(); },
-    delete: (d) => { posts = posts.filter((p) => p.id !== d.id); queue = queue.filter((i) => i !== d.id); updateCount(); if (showing === d.id) next(); },
+    delete: (d) => { posts = posts.filter((p) => p.id !== d.id); queue = queue.filter((i) => i !== d.id); updateCount(); if (dropSlot(d.id)) next(); },
     react: (d) => {
       const e = document.createElement('div'); e.className = 'float'; e.style.left = (8 + Math.random() * 84) + 'vw';
       const last = Object.keys(d.reactions || {}); e.textContent = last.length ? last[Math.floor(Math.random() * last.length)] : '❤️';

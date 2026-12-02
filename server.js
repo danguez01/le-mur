@@ -339,7 +339,12 @@ app.get('/qr.svg', async (req, res) => {
 
 /* ---------- Fichiers ---------- */
 app.use('/uploads', express.static(UPLOADS, { maxAge: '7d', immutable: true, index: false, dotfiles: 'deny' }));
-app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'], maxAge: '5m' }));
+// Pages, scripts et styles : le navigateur revérifie à chaque chargement (le serveur répond 304 si rien n'a changé),
+// pour qu'une retouche soit visible tout de suite chez les invités. Le reste de public/ (logo, polices…) garde 5 min.
+app.use(express.static(path.join(__dirname, 'public'), {
+  extensions: ['html'], maxAge: '5m',
+  setHeaders: (res, file) => { if (/\.(html|js|css)$/i.test(file)) res.setHeader('Cache-Control', 'no-cache'); }
+}));
 app.get('/healthz', (req, res) => res.json({ ok: true }));
 
 /* ---------- Purge automatique ---------- */

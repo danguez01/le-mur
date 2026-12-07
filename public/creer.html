@@ -17,7 +17,7 @@
 </style>
 </head>
 <body>
-<div class="topbar"><b>Créer une soirée — Le Mur</b><span class="pill" id="count">…</span></div>
+<div class="topbar"><b>Créer une soirée — Le Mur</b><span class="pill" id="count">…</span><button class="btn small alt" id="out" type="button" style="margin-left:auto;width:auto" hidden>Se déconnecter</button></div>
 <div class="wrap" style="max-width:900px">
   <div id="login" class="card stack" hidden>
     <input id="k" type="password" placeholder="Clé propriétaire" autocomplete="off">
@@ -30,7 +30,7 @@
       <div><label for="gender">Pour qui est la soirée ?</label>
         <select id="gender"><option value="f">Une femme (l'héroïne)</option><option value="m">Un homme (le héros)</option><option value="p">Plusieurs personnes (les héros)</option></select></div>
       <div><label for="slug">Adresse (facultatif, sinon tirée du nom)</label><input id="slug" type="text" maxlength="30" placeholder="marie"></div>
-      <div><label for="days">Conservation des photos, en jours (0 = jamais effacées)</label><input id="days" type="text" inputmode="numeric" placeholder="30"></div>
+      <div><label for="days">Conservation des photos, en jours (1 à 90)</label><input id="days" type="text" inputmode="numeric" placeholder="30 (1 à 90)"></div>
       <div><label>Logo (PNG, JPEG ou WebP, 1 Mo au plus, facultatif)</label>
         <input id="logo" type="file" accept="image/png,image/jpeg,image/webp"></div>
       <button class="btn" id="create">Créer la soirée</button>
@@ -56,6 +56,8 @@
   }
   Mur.LS('mur_super', key);
   $('panel').hidden = false;
+  $('out').hidden = false;
+  $('out').onclick = () => { Mur.LS('mur_super', ''); key = ''; location.reload(); };
 
   const copy = async (text, btn) => { try { await navigator.clipboard.writeText(text); const t = btn.textContent; btn.textContent = 'Copié ✔'; setTimeout(() => { btn.textContent = t; }, 1500); } catch (_) { prompt('Copie ce lien :', text); } };
   const dateFr = (t) => t ? new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '';

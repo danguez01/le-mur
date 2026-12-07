@@ -40,6 +40,8 @@ const BASE_URL = (process.env.BASE_URL || '').replace(/\/+$/, '');
 const EVENT_CODE = process.env.EVENT_CODE || '';
 const SUPER_KEY = process.env.SUPER_KEY || '';
 const MAX_EVENTS = 50;
+const MIN_FREE_BYTES = 5 * 1024 * 1024 * 1024; // sous 5 Go libres, on refuse les nouvelles photos : le disque est partagé par toutes les soirées
+const diskLow = () => { try { const f = fs.statfsSync(DATA_DIR); return f.bavail * f.bsize < MIN_FREE_BYTES; } catch (_) { return false; } };
 const normGender = (g) => (['m', 'f', 'p'].includes(g) ? g : 'm');
 const EVENT_GENDER = normGender(process.env.EVENT_GENDER);
 if (process.env.EVENT_GENDER && process.env.EVENT_GENDER !== EVENT_GENDER) console.warn('[le-mur] EVENT_GENDER invalide (m, f ou p attendu) : "m" utilisé.');
@@ -194,7 +196,7 @@ function createEvent(cfg) {
   };
 
   /* Accès */
-  const isAdmin = (req) => safeEq(keyOf(req), cfg.adminKey) || isSuper(req);
+  const isAdmin = (req) => { const k = keyOf(req); return !!k && !!cfg.adminKey && (safeEq(k, cfg.adminKey) || isSuper(req)); };
   const COOKIE = slug ? 'mur_code_' + slug : 'mur_code';
   const GATE_TOKEN = cfg.code ? crypto.createHmac('sha256', cfg.code).update('le-mur-gate').digest('hex') : '';
   const hasAccess = (req) => !cfg.code || safeEq(cookieOf(req, COOKIE), GATE_TOKEN);
@@ -261,6 +263,7 @@ function createEvent(cfg) {
     const owner = clean(b.owner, 64);
     let file = null;
     if (b.image) {
+      if (diskLow()) return res.status(507).json({ error: 'Plus assez de place sur le serveur pour les photos.' });
       const m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(b.image));
       if (!m) return res.status(400).json({ error: 'Image invalide.' });
       const buf = Buffer.from(m[2], 'base64');
@@ -376,6 +379,7 @@ function createEvent(cfg) {
       res.set('Cache-Control', 'no-cache').type('html').send(html.replace('<head>', '<head><base href="' + mount + '/">'));
     });
   });
+  r.get(['/creer', '/creer.html'], (req, res) => res.status(404).type('text').send('Introuvable')); // page propriétaire : racine seulement
   r.use('/uploads', express.static(UPLOADS, { maxAge: '7d', immutable: true, index: false, dotfiles: 'deny' }));
   // Pages, scripts et styles : le navigateur revérifie à chaque chargement (le serveur répond 304 si rien n'a changé),
   // pour qu'une retouche soit visible tout de suite chez les invités. Le reste de public/ (logo, polices…) garde 5 min.
@@ -399,6 +403,8 @@ try {
     if (!d.isDirectory() || !SLUG_RE.test(d.name)) continue;
     try {
       const c = JSON.parse(fs.readFileSync(eventFile(d.name), 'utf8'));
+      // Un fichier sans code ou sans clé valides ouvrirait la soirée à tout le monde : on l'ignore.
+      if (String(c.code || '').length < 16 || String(c.adminKey || '').length < 16) throw new Error('code ou clé admin absents ou trop courts, soirée non chargée');
       events.set(d.name, createEvent({ slug: d.name, name: clean(c.name, 60) || 'La soirée', gender: normGender(c.gender), code: String(c.code || ''), adminKey: String(c.adminKey || ''), dataDir: path.join(EVENTS_DIR, d.name), purgeDays: Number.isFinite(c.purgeDays) ? c.purgeDays : PURGE_DAYS, createdAt: c.createdAt || 0 }));
     } catch (e) { console.warn('[le-mur] soirée ignorée (' + d.name + ') : ' + e.message); }
   }
@@ -431,7 +437,11 @@ const eventInfo = (req, e) => ({
 });
 if (SUPER_KEY) {
   const sl = limiter(60, 60000);
-  app.get('/creer', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(PUBLIC_DIR, 'creer.html')));
+  app.get(['/creer', '/creer.html'], (req, res) => {
+    if (req.path !== '/creer') return res.redirect(302, '/creer'); // adresses relatives : une seule forme d'adresse
+    if (/\/creer\/+(\?|$)/.test(req.originalUrl)) return res.redirect(302, '/creer');
+    res.set('Cache-Control', 'no-cache').sendFile(path.join(PUBLIC_DIR, 'creer.html'));
+  });
   app.get('/api/events', sl, superOnly, (req, res) => {
     res.set('Cache-Control', 'no-store').json([eventInfo(req, main), ...[...events.values()].map((e) => eventInfo(req, e))]);
   });
@@ -445,8 +455,8 @@ if (SUPER_KEY) {
     if (events.has(slug)) return res.status(409).json({ error: 'Cette adresse existe déjà : choisis-en une autre.' });
     let logo = null;
     if (b.logo) { logo = parseLogo(b.logo); if (!logo.buf) return res.status(logo.status).json({ error: logo.error }); }
-    const days = b.purgeDays === undefined || b.purgeDays === '' ? PURGE_DAYS : parseInt(b.purgeDays, 10);
-    if (!Number.isFinite(days) || days < 0 || days > 365) return res.status(400).json({ error: 'Durée de conservation invalide (0 à 365 jours).' });
+    const days = b.purgeDays === undefined || b.purgeDays === '' ? Math.min(Math.max(PURGE_DAYS, 1), 90) : parseInt(b.purgeDays, 10);
+    if (!Number.isFinite(days) || days < 1 || days > 90) return res.status(400).json({ error: 'Durée de conservation invalide (1 à 90 jours).' });
     const meta = { slug, name, gender: normGender(b.gender), code: crypto.randomBytes(16).toString('hex'), adminKey: crypto.randomBytes(12).toString('hex'), purgeDays: days, createdAt: Date.now() };
     const dir = path.join(EVENTS_DIR, slug);
     try {

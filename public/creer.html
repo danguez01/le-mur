@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Le Mur — créer une soirée</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%93%B8%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<style>
+ .row{display:grid;gap:10px}
+ .evt{display:grid;gap:8px}
+ .evt .links{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+ select{width:100%;padding:13px 14px;border-radius:12px;border:1px solid #ffffff28;background:#0e0a17;color:#fff;font:inherit;font-size:16px}
+ label{font-size:14px;color:var(--muted)}
+ .del{color:#ff8aa8}
+</style>
+</head>
+<body>
+<div class="topbar"><b>Créer une soirée — Le Mur</b><span class="pill" id="count">…</span></div>
+<div class="wrap" style="max-width:900px">
+  <div id="login" class="card stack" hidden>
+    <input id="k" type="password" placeholder="Clé propriétaire" autocomplete="off">
+    <button class="btn" id="ok">Entrer</button>
+  </div>
+  <div id="panel" hidden>
+    <div class="card row">
+      <b>Nouvelle soirée</b>
+      <div><label for="name">Nom de la soirée</label><input id="name" type="text" maxlength="60" placeholder="Anniversaire de Marie"></div>
+      <div><label for="gender">Pour qui est la soirée ?</label>
+        <select id="gender"><option value="f">Une femme (l'héroïne)</option><option value="m">Un homme (le héros)</option><option value="p">Plusieurs personnes (les héros)</option></select></div>
+      <div><label for="slug">Adresse (facultatif, sinon tirée du nom)</label><input id="slug" type="text" maxlength="30" placeholder="marie"></div>
+      <div><label for="days">Conservation des photos, en jours (0 = jamais effacées)</label><input id="days" type="text" inputmode="numeric" placeholder="30"></div>
+      <div><label>Logo (PNG, JPEG ou WebP, 1 Mo au plus, facultatif)</label>
+        <input id="logo" type="file" accept="image/png,image/jpeg,image/webp"></div>
+      <button class="btn" id="create">Créer la soirée</button>
+      <p class="hint" style="margin:0">Chaque soirée a son code, sa clé d'administration, ses photos et son logo, séparés des autres.</p>
+    </div>
+    <h3 style="margin:22px 2px 8px">Soirées</h3>
+    <div id="list" class="row"></div>
+  </div>
+</div>
+<script src="common.js"></script>
+<script>
+(async () => {
+  const $ = (i) => document.getElementById(i);
+  let key = Mur.LS('mur_super') || '';
+  const H = () => ({ 'x-admin-key': key });
+  const load = () => Mur.api('api/events', { headers: H() });
+  let list = null;
+  try { list = await load(); } catch (_) {}
+  if (!list) {
+    $('login').hidden = false;
+    await new Promise((res) => { $('ok').onclick = async () => { key = $('k').value.trim(); try { list = await load(); res(); } catch (_) { Mur.toast('Clé incorrecte'); } }; });
+    $('login').hidden = true;
+  }
+  Mur.LS('mur_super', key);
+  $('panel').hidden = false;
+
+  const copy = async (text, btn) => { try { await navigator.clipboard.writeText(text); const t = btn.textContent; btn.textContent = 'Copié ✔'; setTimeout(() => { btn.textContent = t; }, 1500); } catch (_) { prompt('Copie ce lien :', text); } };
+  const dateFr = (t) => t ? new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  const card = (e, fresh) => {
+    const c = document.createElement('div'); c.className = 'card evt'; if (fresh) c.style.outline = '2px solid var(--teal)';
+    const h = document.createElement('div'); h.innerHTML = '<b></b> <span class="hint"></span>';
+    h.firstChild.textContent = e.name;
+    h.lastChild.textContent = (e.root ? '· soirée principale' : '· /s/' + e.slug) + ' · ' + e.posts + ' publication' + (e.posts > 1 ? 's' : '') + (e.createdAt ? ' · créée le ' + dateFr(e.createdAt) : '') + ' · conservation ' + (e.purgeDays ? e.purgeDays + ' j' : 'illimitée');
+    c.appendChild(h);
+    const links = document.createElement('div'); links.className = 'links';
+    const add = (label, text, fn) => { const b = document.createElement('button'); b.className = 'btn small alt'; b.type = 'button'; b.textContent = label; b.onclick = fn || (() => copy(text, b)); links.appendChild(b); return b; };
+    add('📋 Lien d\'invitation', e.inviteUrl);
+    add('🔑 Lien admin', e.adminUrl);
+    add('📺 Lien projection', e.projectionUrl);
+    const q = document.createElement('a'); q.className = 'btn small alt'; q.href = e.qrUrl; q.target = '_blank'; q.textContent = '🔳 QR code'; links.appendChild(q);
+    const o = document.createElement('a'); o.className = 'btn small alt'; o.href = e.adminUrl; o.target = '_blank'; o.textContent = '⚙️ Ouvrir l\'admin'; links.appendChild(o);
+    if (!e.root) add('🗑 Supprimer', '', async () => {
+      const t = prompt('Supprimer « ' + e.name + ' » et TOUTES ses photos, définitivement ?\nTape ' + e.slug + ' pour confirmer.');
+      if (t !== e.slug) return;
+      try { await Mur.api('api/events/' + encodeURIComponent(e.slug), { method: 'DELETE', headers: H(), body: JSON.stringify({ confirm: e.slug }) }); Mur.toast('Soirée supprimée'); refresh(); } catch (err) { Mur.toast(err.message); }
+    }).classList.add('del');
+    c.appendChild(links);
+    return c;
+  };
+  const render = (fresh) => { $('list').textContent = ''; list.forEach((e) => $('list').appendChild(card(e, e.slug && e.slug === fresh))); $('count').textContent = list.length + ' soirée' + (list.length > 1 ? 's' : ''); };
+  const refresh = async (fresh) => { try { list = await load(); render(fresh); } catch (e) { Mur.toast(e.message); } };
+  render();
+
+  const readLogo = (file) => new Promise((res, rej) => { if (file.size > 1024 * 1024) return rej(new Error('Logo trop lourd : 1 Mo au plus.')); const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error('Lecture du logo impossible.')); r.readAsDataURL(file); });
+  $('create').onclick = async () => {
+    const btn = $('create'); btn.disabled = true;
+    try {
+      const body = { name: $('name').value, gender: $('gender').value, slug: $('slug').value, purgeDays: $('days').value.trim() };
+      const f = $('logo').files[0]; if (f) body.logo = await readLogo(f);
+      const r = await Mur.api('api/events', { method: 'POST', headers: H(), body: JSON.stringify(body) });
+      Mur.toast('Soirée créée ✔'); $('name').value = ''; $('slug').value = ''; $('days').value = ''; $('logo').value = '';
+      await refresh(r.event.slug);
+    } catch (e) { Mur.toast(e.message); }
+    btn.disabled = false;
+  };
+})();
+</script>
+</body>
+</html>

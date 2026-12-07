@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#15101f">
 <title>Le Mur</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%93%B8%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 
@@ -32,7 +32,7 @@
     <button id="bSelfie" class="btn">📸 Selfie</button>
     <button id="bGallery" class="btn alt">🖼️ Une photo de ma galerie</button>
     <button id="bNote" class="btn yellow">✍️ Écrire / dessiner un mot</button>
-    <a class="btn alt" href="/mur">👀 Voir le mur</a>
+    <a class="btn alt" href="mur">👀 Voir le mur</a>
   </div>
   <input id="fSelfie" type="file" accept="image/*" capture="user" hidden>
   <input id="fGallery" type="file" accept="image/*" hidden>
@@ -70,7 +70,7 @@
   <div class="bar"><button id="post" class="btn">Poster sur le mur 🚀</button></div>
 </section>
 
-<script src="/common.js"></script>
+<script src="common.js"></script>
 <script>
 (async () => {
   const $ = (id) => document.getElementById(id);
@@ -245,9 +245,9 @@
       const body = { name: Mur.LS('mur_name') || 'Anonyme', text, owner: Mur.owner() };
       if (S.mode === 'photo' || S.strokes.length || S.stickers.length || S.bg !== '#fff7d6') body.image = cv.toDataURL('image/jpeg', 0.82);
       if (S.mode === 'note' && text && !S.strokes.length && !S.stickers.length && S.bg === '#fff7d6') delete body.image;
-      const r = await Mur.api('/api/posts', { method: 'POST', body: JSON.stringify(body) });
+      const r = await Mur.api('api/posts', { method: 'POST', body: JSON.stringify(body) });
       Mur.addMine(r.post.id);
-      location.href = '/mur?new=' + encodeURIComponent(r.post.id);
+      location.href = 'mur?new=' + encodeURIComponent(r.post.id);
     } catch (e) {
       Mur.toast(e.message || 'Échec de l\'envoi. Vérifie ta connexion et réessaie.', 4000);
       busy = false; $('post').disabled = false; $('post').textContent = 'Poster sur le mur 🚀'; redraw();

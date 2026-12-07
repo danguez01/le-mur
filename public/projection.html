@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Le Mur — projection</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%93%B8%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="style.css">
 <style>
 html,body{height:100%;overflow:hidden;cursor:none}
 #bg{position:fixed;inset:-5%;background-size:cover;background-position:center;filter:blur(40px) brightness(.45) saturate(1.3);transition:background-image .8s;z-index:0}
@@ -52,7 +52,7 @@ html,body{height:100%;overflow:hidden;cursor:none}
 <div id="cnt">0</div>
 <div id="qr" hidden><img id="qrimg" alt="QR code"><div>Scanne<br>pour participer</div></div>
 <div id="title"></div>
-<script src="/common.js"></script>
+<script src="common.js"></script>
 <script>
 (async () => {
   const stage = document.getElementById('stage'), bg = document.getElementById('bg');
@@ -60,7 +60,7 @@ html,body{height:100%;overflow:hidden;cursor:none}
   try { cfg = await Mur.config(); } catch (_) {}
   Mur.brand(document.getElementById('title'), cfg, 1.8);
   // Le QR contient le code de soirée : il n'est affiché que depuis un navigateur où l'admin s'est connecté.
-  try { const k = Mur.LS('mur_admin'); if (k) { const r = await fetch('/qr.svg', { headers: { 'x-admin-key': k } });
+  try { const k = Mur.LS('mur_admin'); if (k) { const r = await fetch('qr.svg', { headers: { 'x-admin-key': k } });
     if (r.ok) { document.getElementById('qrimg').src = URL.createObjectURL(await r.blob()); document.getElementById('qr').hidden = false; stage.classList.add('qr'); } } } catch (_) {}
   // Quatre photos en même temps, en rangée (les selfies sont en portrait).
   const MAX = 4, FILL_MS = 900, STEP_MS = 3500;
@@ -100,7 +100,7 @@ html,body{height:100%;overflow:hidden;cursor:none}
     if (p) place(p, isNew);
     timer = setTimeout(next, slots.length < want() ? FILL_MS : STEP_MS);
   };
-  const load = async () => { try { posts = (await Mur.api('/api/posts')).sort((a, b) => a.createdAt - b.createdAt); updateCount();
+  const load = async () => { try { posts = (await Mur.api('api/posts')).sort((a, b) => a.createdAt - b.createdAt); updateCount();
     // retirer ce qui a été effacé, garder la position dans le diaporama
     let dropped = false;
     slots.map((e) => e.dataset.id).filter((id) => !posts.some((p) => p.id === id)).forEach((id) => { dropSlot(id); dropped = true; });

@@ -1,6 +1,9 @@
 /* Le Mur — fonctions communes */
 const Mur = (() => {
-  const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (_) {} return null; };
+  // Chaque soirée (adresse /s/<nom>/) a ses propres réglages dans le navigateur : clé admin, jeton « mes photos »…
+  // La soirée principale (racine) garde les noms d'origine, pour ne rien perdre chez ceux qui l'ont déjà ouverte.
+  const NS = (() => { try { const p = new URL(document.baseURI).pathname.replace(/\/+$/, ''); return p ? '@' + p : ''; } catch (_) { return ''; } })();
+  const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k + NS); localStorage.setItem(k + NS, v); } catch (_) {} return null; };
   const owner = () => { let t = LS('mur_owner'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); LS('mur_owner', t); } return t; };
   const mine = () => { try { return JSON.parse(LS('mur_mine') || '{}'); } catch (_) { return {}; } };
   const addMine = (id) => { const m = mine(); m[id] = 1; LS('mur_mine', JSON.stringify(m)); };
@@ -13,7 +16,7 @@ const Mur = (() => {
     if (!r.ok) throw new Error(j.error || ('Erreur ' + r.status));
     return j;
   };
-  const config = () => api('/api/config');
+  const config = () => api('api/config');
 
   const toast = (msg, ms = 2600) => {
     const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
@@ -86,7 +89,7 @@ const Mur = (() => {
   const polaFile = (p) => {
     if (polaCache.has(p.id)) return polaCache.get(p.id);
     const pr = (async () => {
-      const [m, cfg] = await Promise.all([import('/polaroid.js'), config()]);
+      const [m, cfg] = await Promise.all([import('./polaroid.js'), config()]);
       const blob = await m.renderPolaroid(p, { eventName: cfg.eventName });
       const t = new Date(p.createdAt), hm = String(t.getHours()).padStart(2, '0') + String(t.getMinutes()).padStart(2, '0');
       return { blob, name: 'polaroid-' + m.slug(p.name) + '-' + hm + '.jpg' };
@@ -133,7 +136,7 @@ const Mur = (() => {
   const markReacted = (id, e) => { const m = myReacts(); m[id + e] = 1; LS('mur_rx', JSON.stringify(m)); };
 
   const stream = (h) => {
-    const es = new EventSource('/api/stream');
+    const es = new EventSource('api/stream');
     ['post', 'delete', 'react'].forEach((t) => es.addEventListener(t, (ev) => { try { h[t] && h[t](JSON.parse(ev.data)); } catch (_) {} }));
     es.onopen = () => h.open && h.open();
     es.onerror = () => h.error && h.error();

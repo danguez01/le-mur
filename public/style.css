@@ -1,5 +1,5 @@
 /* Écriture manuscrite hébergée sur le serveur : identique sur téléphone, télé et ordinateur (Caveat, licence OFL) */
-@font-face{font-family:"Caveat Mur";src:url(/fonts/caveat-latin.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Caveat Mur";src:url(fonts/caveat-latin.woff2) format("woff2");font-weight:400 700;font-display:swap}
 :root{--bg:#15101f;--bg2:#1f1830;--card:#fff;--ink:#241b33;--muted:#9b90b3;--pink:#ff5d8f;--yellow:#ffd23f;--teal:#36d6b5;--r:18px;
 [hidden]{display:none !important}
 --hand:"Caveat Mur","Bradley Hand","Segoe Print","Marker Felt","Comic Sans MS",cursive}

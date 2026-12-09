@@ -261,6 +261,8 @@ function createEvent(cfg) {
     const name = clean(b.name, 30) || 'Anonyme';
     const text = clean(b.text, 280);
     const owner = clean(b.owner, 64);
+    // Consentement obligatoire (case de la page invité) : refusé sans lui, même en appelant l'API directement.
+    if (b.consent !== true) return res.status(400).json({ error: 'Coche la case de la page d\'accueil pour partager tes photos (recharge la page si besoin).' });
     let file = null;
     if (b.image) {
       if (diskLow()) return res.status(507).json({ error: 'Plus assez de place sur le serveur pour les photos.' });
@@ -280,7 +282,8 @@ function createEvent(cfg) {
     const post = {
       id: Date.now().toString(36) + crypto.randomBytes(3).toString('hex'),
       name, text, image: file, createdAt: Date.now(), reactions: {},
-      ownerHash: owner ? crypto.createHash('sha256').update(owner).digest('hex') : null
+      ownerHash: owner ? crypto.createHash('sha256').update(owner).digest('hex') : null,
+      consentAt: Date.now() // heure de l'accord, gardée avec la publication (export admin), jamais publiée
     };
     posts.push(post);
     saveSoon();
@@ -328,7 +331,7 @@ function createEvent(cfg) {
     const zip = archiver('zip', { zlib: { level: 1 } });
     zip.on('error', () => res.end());
     zip.pipe(res);
-    zip.append(JSON.stringify(posts.map((p) => ({ ...pub(p), ownerHash: undefined })), null, 2), { name: 'posts.json' });
+    zip.append(JSON.stringify(posts.map((p) => ({ ...pub(p), consentAt: p.consentAt || null })), null, 2), { name: 'posts.json' });
     for (const p of posts) if (p.image) zip.file(path.join(UPLOADS, p.image), { name: 'photos/' + p.image });
     zip.finalize();
   });

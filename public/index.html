@@ -85,6 +85,7 @@
 
   /* ----- Bienvenue ----- */
   const name0 = Mur.LS('mur_name');
+  let okGiven = false; // accord donné dans cette visite (si le navigateur refuse le stockage local)
   // Le bouton reste actif : un clic incomplet montre ce qui manque au lieu d'un bouton grisé muet.
   const say = (txt) => { const m = $('okMsg'); m.textContent = ''; if (txt) requestAnimationFrame(() => setTimeout(() => { m.textContent = txt; }, 30)); }; // vider puis réécrire : le lecteur d'écran réannonce
   const flag = (el, row) => { if (document.activeElement && document.activeElement !== el) document.activeElement.blur(); // ferme le clavier
@@ -100,7 +101,7 @@
   $('go').onclick = () => {
     if (!$('name').value.trim()) { say('Écris ton prénom pour commencer.'); return flag($('name'), $('name')); }
     if (!$('ok').checked) { say('Coche la case pour partager tes photos.'); return flag($('ok'), $('okRow')); }
-    Mur.LS('mur_name', $('name').value.trim().slice(0, 30)); Mur.LS('mur_ok', '1'); home();
+    okGiven = true; Mur.LS('mur_name', $('name').value.trim().slice(0, 30)); Mur.LS('mur_ok', '1'); home();
   };
   $('changeName').onclick = (e) => { e.preventDefault(); $('name').value = Mur.LS('mur_name') || ''; $('ok').checked = true; check(); show('s-welcome'); };
 
@@ -257,7 +258,7 @@
     busy = true; $('post').disabled = true; $('post').textContent = 'Envoi…';
     try {
       S.sel = null; redraw(false);
-      const body = { name: Mur.LS('mur_name') || 'Anonyme', text, owner: Mur.owner() };
+      const body = { name: Mur.LS('mur_name') || 'Anonyme', text, owner: Mur.owner(), consent: okGiven || Mur.LS('mur_ok') === '1' };
       if (S.mode === 'photo' || S.strokes.length || S.stickers.length || S.bg !== '#fff7d6') body.image = cv.toDataURL('image/jpeg', 0.82);
       if (S.mode === 'note' && text && !S.strokes.length && !S.stickers.length && S.bg === '#fff7d6') delete body.image;
       const r = await Mur.api('api/posts', { method: 'POST', body: JSON.stringify(body) });

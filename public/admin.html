@@ -28,19 +28,19 @@
       <input id="invite" type="text" readonly><button class="btn small alt" id="copy">Copier le lien</button>
       <p class="hint" style="margin:0">Ne le publie pas : toute personne qui l'a peut voir et poster. Sans ce code, le mur est invisible.</p></div>
     <div class="card stack" style="margin-top:12px" id="logoCard"><b>Logo de l'événement</b>
-      <div id="logoPrev" style="min-height:84px;border-radius:12px;display:grid;place-items:center;padding:8px;background:repeating-conic-gradient(#2a2238 0 25%,#1f1830 0 50%) 0 0/20px 20px"><span class="hint" id="logoNone" style="margin:0">Aucun logo pour le moment</span></div>
+      <div id="logoPrev" style="min-height:84px;border-radius:12px;display:grid;place-items:center;padding:8px;background:repeating-conic-gradient(#2e2639 0 25%,#231c2e 0 50%) 0 0/20px 20px"><span class="hint" id="logoNone" style="margin:0">Aucun logo pour le moment</span></div>
       <input id="logoFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
         <button class="btn small alt" id="logoPick">🖼️ Choisir une image</button>
         <button class="btn small" id="logoSave" disabled>Enregistrer</button>
-        <button class="btn small alt" id="logoDel" style="color:#ff8aa8" disabled>Retirer le logo</button>
+        <button class="btn small alt" id="logoDel" style="color:#ff9a82" disabled>Retirer le logo</button>
       </div>
       <p class="hint" style="margin:0">PNG, JPEG ou WebP (pas de SVG), 1 Mo au plus. L'image est réduite à 512 px de côté au maximum, la transparence des PNG est conservée.</p></div>
     <p class="hint">Supprime ici ce qui ne doit pas rester. Les invités peuvent aussi supprimer leurs propres publications.</p>
   </div>
 </div>
 <main class="grid" id="grid"></main>
-<div class="wrap" id="danger" hidden style="padding-top:0"><button class="btn small alt" id="purge" style="color:#ff8aa8">Tout effacer…</button></div>
+<div class="wrap" id="danger" hidden style="padding-top:0"><button class="btn small alt" id="purge" style="color:#ff9a82">Tout effacer…</button></div>
 <script src="common.js"></script>
 <script>
 (async () => {
@@ -143,7 +143,7 @@
     el.appendChild(d);
     if (p.image) {
       const b = document.createElement('button'); b.className = 'del'; b.textContent = '📸'; b.title = 'Télécharger ce Polaroïd';
-      b.style.cssText = 'right:auto;left:-8px;background:var(--yellow,#ffd23f);color:#111';
+      b.style.cssText = 'right:auto;left:-8px;background:var(--yellow,#ffd166);color:#111';
       b.onclick = async () => {
         b.disabled = true; b.textContent = '⏳';
         try {

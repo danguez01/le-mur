@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#15101f">
+<meta name="theme-color" content="#17121f">
 <title>Le Mur</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%93%B8%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
@@ -104,8 +104,8 @@
   /* ----- Éditeur ----- */
   const W = 960, H = 1200;
   const cv = $('cv'), ctx = cv.getContext('2d');
-  const COLORS = ['#ffffff', '#111111', '#ff3b5c', '#ff9f1c', '#ffd23f', '#36d6b5', '#2f8bff', '#a06bff'];
-  const BGS = ['#fff7d6', '#ffd9e6', '#d6f5ee', '#dbe8ff', '#ece0ff', '#ffe3c4', '#1b1626'];
+  const COLORS = ['#ffffff', '#111111', '#ff6b4a', '#ff9f1c', '#ffd166', '#7fd1c7', '#2f8bff', '#a06bff'];
+  const BGS = ['#fff7d6', '#ffe3dc', '#dff3f0', '#dbe8ff', '#ece0ff', '#ffe3c4', '#1b1626'];
   const EMOJIS = '😀😂🥳😍😎🤪😜🥰🤩😇🤗😅😭🤯😱🙃👍👏🙌🎉🎂🎈🎁🍕🍔🍟🍺🍾🥂🍰🍩❤️💖🔥✨⭐🌈💃🕺🎵🎶🎧🎤🦄🐶🐱🐸🦋🌸🌴☀️🌙'.match(/(\p{Extended_Pictographic}️?(‍\p{Extended_Pictographic}️?)*)/gu);
 
   let S;
@@ -133,7 +133,7 @@
       ctx.fillText(st.e, st.x, st.y);
     }
     if (withSel && S.sel) {
-      ctx.save(); ctx.setLineDash([14, 10]); ctx.lineWidth = 4; ctx.strokeStyle = '#ff5d8f';
+      ctx.save(); ctx.setLineDash([14, 10]); ctx.lineWidth = 4; ctx.strokeStyle = '#ff6b4a';
       const r = S.sel.s * 0.62; ctx.strokeRect(S.sel.x - r, S.sel.y - r, r * 2, r * 2); ctx.restore();
     }
   };

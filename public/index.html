@@ -92,7 +92,9 @@
   const check = () => {
     if ($('ok').checked) $('okRow').classList.remove('need');
     if ($('name').value.trim()) $('name').classList.remove('need');
-    if ($('ok').checked && $('name').value.trim()) say('');
+    // Effacer le message dès que ce qu'il réclame est fait (prénom ou case), même si l'autre manque encore
+    const m = $('okMsg').textContent;
+    if ((m.startsWith('Écris') && $('name').value.trim()) || (m.startsWith('Coche') && $('ok').checked)) say('');
   };
   $('name').oninput = check; $('ok').onchange = check;
   $('go').onclick = () => {

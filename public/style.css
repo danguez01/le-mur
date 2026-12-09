@@ -60,7 +60,7 @@ label.row{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:#dcd
 @keyframes drop{0%{opacity:0;transform:translateY(-40px) rotate(var(--rot,0deg)) scale(.9)}100%{opacity:1}}
 .pol .cap{font-family:var(--hand);font-size:17px;line-height:1.25;margin:8px 4px 2px;word-break:break-word}
 .pol .note{font-family:var(--hand);font-size:22px;line-height:1.25;margin:6px 4px 8px;word-break:break-word}
-.pol .who{font-size:12px;color:#7d7290;margin:4px 4px 0;display:flex;justify-content:space-between;gap:6px}
+.pol .who{font-size:12px;color:#6f6482;margin:4px 4px 0;display:flex;justify-content:space-between;gap:6px}
 .pol .rx{display:flex;flex-wrap:wrap;gap:4px;margin:8px 2px 0}
 .pol .rx button{background:#f3effa;border-radius:999px;padding:3px 8px;font-size:14px;color:var(--ink)}
 .pol .rx button.has{background:#ffe3dc}

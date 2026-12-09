@@ -97,3 +97,4 @@ body.land .fab{padding:10px 16px;bottom:calc(8px + env(safe-area-inset-bottom))}
 .emojis button{font-size:24px;padding:4px 0}
 .okmsg{margin:0;color:var(--yellow);font-size:14px;font-weight:600}.okmsg:empty{display:none}
 label.row.need,input.need{outline:2px solid var(--yellow);outline-offset:4px;border-radius:8px}
+@media print{.printhelp{display:none !important}}

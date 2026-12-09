@@ -22,8 +22,15 @@
       <a class="btn alt" id="qrlink" target="_blank">🔳 QR code à imprimer</a>
       <a class="btn yellow" id="zip">⬇️ Tout télécharger (zip)</a>
       <button class="btn yellow" id="pola" type="button">📸 Photos en Polaroïd (zip)</button>
-      <button class="btn yellow" id="livre" type="button">📖 Livre d'or à imprimer (A4)</button>
+      <button class="btn yellow" id="livre" type="button" aria-describedby="livreMsg">📖 Livre d'or à imprimer (A4)</button>
     </div>
+    <p class="hint" id="livreMsg" hidden></p>
+    <div class="card printhelp" style="margin-top:12px"><b>Imprimer le livre en 3 étapes</b>
+      <ol style="margin:8px 0 0;padding-left:20px;line-height:1.6">
+        <li>Clique sur « Livre d'or à imprimer » : le livre s'ouvre dans un nouvel onglet.</li>
+        <li>Lance l'impression (Cmd + P sur Mac, Ctrl + P sur PC) : format A4, marges « Aucune », option « Graphiques d'arrière-plan » cochée.</li>
+        <li>Choisis ton imprimante, ou « Enregistrer au format PDF » pour l'envoyer à un imprimeur.</li>
+      </ol></div>
     <div class="card stack" style="margin-top:12px"><b>Lien d'invitation (contient le code de soirée)</b>
       <input id="invite" type="text" readonly><button class="btn small alt" id="copy">Copier le lien</button>
       <p class="hint" style="margin:0">Ne le publie pas : toute personne qui l'a peut voir et poster. Sans ce code, le mur est invisible.</p></div>
@@ -134,9 +141,15 @@
   };
   let polaMod = null; // module Polaroïd, chargé au premier clic
   const grid = $('grid');
-  const refresh = () => { $('count').textContent = grid.children.length + ' posts'; };
+  const refresh = () => {
+    $('count').textContent = grid.children.length + ' posts';
+    // Prévenir avant le clic quand le livre ne gardera pas toutes les photos (même limite que livre.js)
+    const n = grid.querySelectorAll('[data-img="1"]').length, m = $('livreMsg');
+    m.hidden = n <= 60; m.textContent = n > 60 ? 'Le livre garde 60 photos sur ' + n + ', réparties sur toute la soirée.' : '';
+  };
   const add = (p, top) => {
     const el = Mur.polaroid(p, { readonly: true });
+    el.dataset.img = p.image ? '1' : '';
     const d = document.createElement('button'); d.className = 'del'; d.textContent = '✕'; d.title = 'Supprimer';
     d.onclick = async () => { if (!confirm('Supprimer cette publication ?')) return;
       try { await Mur.api('api/posts/' + p.id, { method: 'DELETE', headers: H() }); } catch (e) { Mur.toast(e.message); } };

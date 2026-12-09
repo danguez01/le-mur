@@ -94,9 +94,9 @@ const isSuper = (req) => !!SUPER_KEY && safeEq(keyOf(req), SUPER_KEY);
 
 /* ---------- Limitation de débit (par IP) ---------- */
 const hits = new Map();
-function limiter(max, windowMs) {
+function limiter(max, windowMs, name) {
   return (req, res, next) => {
-    const key = req.ip + '|' + req.baseUrl + '|' + req.path;
+    const key = req.ip + '|' + (name || req.baseUrl + '|' + req.path);
     const now = Date.now();
     const arr = (hits.get(key) || []).filter((t) => now - t < windowMs);
     if (arr.length >= max) return res.status(429).json({ error: 'Doucement ! Réessaie dans un instant.' });
@@ -201,6 +201,24 @@ function createEvent(cfg) {
   const GATE_TOKEN = cfg.code ? crypto.createHmac('sha256', cfg.code).update('le-mur-gate').digest('hex') : '';
   const hasAccess = (req) => !cfg.code || safeEq(cookieOf(req, COOKIE), GATE_TOKEN);
   const grant = (req, res) => { if (cfg.code) res.append('Set-Cookie', COOKIE + '=' + GATE_TOKEN + '; Path=' + (mount || '/') + '; Max-Age=604800; HttpOnly; SameSite=Lax' + (req.secure ? '; Secure' : '')); };
+  /* Télé appairée par code (voir /tv) : cookie signé sans état, lecture seule.
+     Valeur exp.qr.HMAC(code de soirée, 'le-mur-tv|exp|qr') : survit à un redémarrage, invalide si le code change. */
+  const TV_COOKIE = slug ? 'mur_tv_' + slug : 'mur_tv';
+  const TV_MS = 24 * 3600 * 1000;
+  const tvSig = (exp, qr) => crypto.createHmac('sha256', cfg.code || cfg.adminKey).update('le-mur-tv|' + exp + '|' + qr).digest('hex');
+  ev.grantTv = (req, res, qr) => {
+    const exp = Date.now() + TV_MS, q = qr ? '1' : '0';
+    res.append('Set-Cookie', TV_COOKIE + '=' + exp + '.' + q + '.' + tvSig(exp, q) + '; Path=' + (mount || '/') + '; Max-Age=' + TV_MS / 1000 + '; HttpOnly; SameSite=Lax' + (req.secure ? '; Secure' : ''));
+  };
+  // Renvoie null (pas de télé valide) ou { qr: true|false }
+  const tvOf = (req) => {
+    const m = /^(\d{10,16})\.([01])\.([0-9a-f]{64})$/.exec(cookieOf(req, TV_COOKIE));
+    if (!m || Number(m[1]) < Date.now() || Number(m[1]) > Date.now() + TV_MS + 60000) return null;
+    return safeEq(m[3], tvSig(m[1], m[2])) ? { qr: m[2] === '1' } : null;
+  };
+  // Ce qu'une télé peut ouvrir, en GET seulement (forme normalisée, comme PUBLIC_EXACT)
+  const TV_EXACT = new Set(['/projection', '/projection.html', '/api/config', '/api/posts', '/api/stream', '/logo', '/style.css', '/common.js', '/qr-tv.svg']);
+  const tvAllowed = (p) => TV_EXACT.has(p) || p.startsWith('/uploads/') || p.startsWith('/fonts/');
   const gateHtml = () => GATE_HTML_A + (logoFile() ? '<img src="' + mount + '/logo" alt="" onerror="this.remove()" style="display:block;margin:0 auto 14px;height:72px;max-width:60vw;object-fit:contain">' : '') + GATE_HTML_B;
   const GATE_HTML_A = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Soirée privée</title></head><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#15101f;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:24px"><div>';
   const GATE_HTML_B = '<div style="font-size:56px">🔒</div><h1 style="font-size:24px">Soirée privée</h1><p style="color:#b9aed2;max-width:320px;margin:8px auto 0">Scanne le QR code affiché sur place pour participer.</p></div></body></html>';
@@ -232,7 +250,14 @@ function createEvent(cfg) {
     }
     let p;
     try { p = normPath(req.path); } catch (_) { return res.status(400).end(); }
-    if (isPublicPath(p) || hasAccess(req) || isAdmin(req)) return next();
+    if (hasAccess(req) || isAdmin(req)) return next();
+    // Une télé appairée ne voit que la projection et ce qu'elle charge : ni page invité, ni admin, ni écriture.
+    if (tvOf(req)) {
+      if ((req.method === 'GET' || req.method === 'HEAD') && tvAllowed(p)) return next();
+      res.set('Cache-Control', 'no-store');
+      return res.status(403).json({ error: 'Écran de projection : lecture seule.' });
+    }
+    if (isPublicPath(p)) return next();
     res.set('Cache-Control', 'no-store');
     if (p.startsWith('/api/') || p.startsWith('/uploads/')) return res.status(401).json({ error: 'Code de soirée requis.' });
     res.status(403).type('html').send(gateHtml());
@@ -373,6 +398,28 @@ function createEvent(cfg) {
     } catch (e) { res.status(500).end(); }
   });
 
+  // QR d'invitation pour une télé appairée, seulement si l'organisateur l'a autorisé (qr dans le cookie signé)
+  r.get('/qr-tv.svg', async (req, res) => {
+    const tv = tvOf(req);
+    if (!isAdmin(req) && !(tv && tv.qr)) return res.status(403).send('Interdit');
+    try {
+      const svg = await QRCode.toString(ev.inviteUrl(req), { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
+      res.set({ 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' }).send(svg);
+    } catch (e) { res.status(500).end(); }
+  });
+
+  // L'organisateur saisit le code à 6 chiffres affiché sur la télé
+  r.post('/api/admin/tv', limiter(10, 60000, 'tv-code'), (req, res) => {
+    if (!isAdmin(req)) return res.status(403).json({ error: 'Interdit.' });
+    const b = req.body || {};
+    const code = String(b.code || '').replace(/\D/g, '');
+    if (code.length !== 6) return res.status(400).json({ error: 'Le code fait 6 chiffres.' });
+    const pair = tvPairs.findPending(code);
+    if (!pair) return res.status(404).json({ error: 'Code inconnu ou expiré : relance la page sur la télé.' });
+    pair.bound = { slug, qr: b.qr === true };
+    res.json({ ok: true });
+  });
+
   /* Pages et fichiers */
   r.get(Object.keys(PAGES), (req, res, next) => {
     const f = PAGES[pageKey(req.path)];
@@ -382,7 +429,7 @@ function createEvent(cfg) {
       res.set('Cache-Control', 'no-cache').type('html').send(html.replace('<head>', '<head><base href="' + mount + '/">'));
     });
   });
-  r.get(['/creer', '/creer.html'], (req, res) => res.status(404).type('text').send('Introuvable')); // page propriétaire : racine seulement
+  r.get(['/creer', '/creer.html', '/tv.html'], (req, res) => res.status(404).type('text').send('Introuvable')); // page propriétaire : racine seulement
   r.use('/uploads', express.static(UPLOADS, { maxAge: '7d', immutable: true, index: false, dotfiles: 'deny' }));
   // Pages, scripts et styles : le navigateur revérifie à chaque chargement (le serveur répond 304 si rien n'a changé),
   // pour qu'une retouche soit visible tout de suite chez les invités. Le reste de public/ (logo, polices…) garde 5 min.
@@ -415,6 +462,36 @@ try {
 
 const slugify = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30).replace(/-+$/, '');
 
+/* ---------- Appairage des télés : code à 6 chiffres, en mémoire, 5 minutes ---------- */
+const tvPairs = (() => {
+  const map = new Map(); // pairId -> { code, exp, bound: null | { slug, qr } }
+  const TTL = 5 * 60 * 1000, MAX = 500;
+  const purge = () => { const now = Date.now(); for (const [k, v] of map) if (v.exp < now) map.delete(k); };
+  setInterval(purge, 30000).unref();
+  return {
+    TTL,
+    get: (id) => { const v = map.get(id); return v && v.exp >= Date.now() ? v : null; },
+    del: (id) => map.delete(id),
+    create() {
+      purge();
+      if (map.size >= MAX) return null;
+      const used = new Set([...map.values()].map((v) => v.code));
+      let code;
+      do code = String(crypto.randomInt(0, 1000000)).padStart(6, '0'); while (used.has(code));
+      const id = crypto.randomBytes(32).toString('hex');
+      const v = { code, exp: Date.now() + TTL, bound: null };
+      map.set(id, v);
+      return [id, v];
+    },
+    // Un code lié ou expiré ne resert jamais ; comparaison à temps constant
+    findPending(code) {
+      const now = Date.now(); let hit = null;
+      for (const v of map.values()) if (!v.bound && v.exp >= now && safeEq(v.code, code)) hit = v;
+      return hit;
+    }
+  };
+})();
+
 /* ---------- App ---------- */
 const app = express();
 app.set('trust proxy', 1);
@@ -427,6 +504,34 @@ app.use((req, res, next) => {
 });
 app.use(express.json({ limit: '5mb' }));
 app.get('/healthz', (req, res) => res.json({ ok: true }));
+
+/* ---------- Télé : /tv affiche un code, /tv/etat attend la validation dans l'admin (adresses racine, communes à toutes les soirées) ---------- */
+const PAIR_COOKIE = 'mur_tv_pair';
+const pairOf = (req) => { const id = cookieOf(req, PAIR_COOKIE); return /^[0-9a-f]{64}$/.test(id) ? [id, tvPairs.get(id)] : [id, null]; };
+const tvNew = limiter(5, 60000, 'tv-new');
+app.get(['/tv', '/tv/'], (req, res) => {
+  const send = () => res.set('Cache-Control', 'no-store').sendFile(path.join(PUBLIC_DIR, 'tv.html'));
+  const [, cur] = pairOf(req);
+  if (cur && !cur.bound) return send(); // déjà un code en attente : on le garde (rechargement de page)
+  tvNew(req, res, () => {
+    const made = tvPairs.create();
+    if (!made) return res.status(503).type('text').send('Trop de télés en attente, réessaie dans quelques minutes.');
+    res.append('Set-Cookie', PAIR_COOKIE + '=' + made[0] + '; Path=/tv; Max-Age=' + tvPairs.TTL / 1000 + '; HttpOnly; SameSite=Lax' + (req.secure ? '; Secure' : ''));
+    send();
+  });
+});
+app.get('/tv/etat', limiter(40, 60000, 'tv-etat'), (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const [id, p] = pairOf(req);
+  if (!p) return res.json({ state: 'expired' });
+  if (!p.bound) return res.json({ state: 'pending', code: p.code, expiresIn: Math.max(0, Math.round((p.exp - Date.now()) / 1000)) });
+  const e = p.bound.slug ? events.get(p.bound.slug) : main;
+  tvPairs.del(id);
+  res.append('Set-Cookie', PAIR_COOKIE + '=; Path=/tv; Max-Age=0; HttpOnly; SameSite=Lax' + (req.secure ? '; Secure' : ''));
+  if (!e) return res.json({ state: 'expired' });
+  e.grantTv(req, res, p.bound.qr);
+  res.json({ state: 'linked', url: e.mount + '/projection' });
+});
 
 /* ---------- Propriétaire : créer, lister, supprimer des soirées (actif seulement avec SUPER_KEY) ---------- */
 const superOnly = (req, res, next) => (isSuper(req) ? next() : res.status(403).json({ error: 'Interdit.' }));

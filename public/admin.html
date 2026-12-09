@@ -86,7 +86,7 @@
       if (!r.photos && !r.notes) { if (w) w.close(); Mur.toast('Rien à mettre dans le livre pour le moment.', 4000); return; }
       const url = URL.createObjectURL(new Blob([r.html], { type: 'text/html' }));
       if (w) w.location.href = url; else location.href = url;
-      Mur.toast('Livre prêt : ' + r.pages + ' pages ✔' + (r.failed ? ' — ' + r.failed + ' photo(s) en échec' : ''), 6000);
+      Mur.toast('Livre prêt : ' + r.pages + ' pages ✔' + (r.skipped ? ' — ' + r.photos + ' photos sur ' + (r.photos + r.failed + r.skipped) + ' (60 au plus)' : '') + (r.failed ? ' — ' + r.failed + ' photo(s) en échec' : ''), 6000);
     } catch (e) { if (w) w.close(); Mur.toast('Livre impossible : ' + e.message, 5000); }
     finally { btn.disabled = false; btn.textContent = label; }
   };

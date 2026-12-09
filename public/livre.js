@@ -54,9 +54,18 @@ html,body{margin:0;background:#e9e4dc;font-family:system-ui,-apple-system,"Segoe
 @media print{html,body{background:none}.bar{display:none}.page{margin:0;box-shadow:none}}
 `;
 
-/* posts : liste de l'API (/api/posts). Renvoie { html, photos, notes, failed }. */
+/* Au plus 60 photos par livre : au-delà, le navigateur (surtout sur iPhone) risque de manquer de mémoire.
+   Les petits mots sont tous gardés (ils ne pèsent presque rien). */
+export const MAX_PHOTOS = 60;
+
+/* posts : liste de l'API (/api/posts). Renvoie { html, photos, notes, failed, skipped }. */
 export const buildLivre = async (posts, { headers = {}, eventName = '', logo = null, onProgress = () => {} } = {}) => {
-  const list = posts.slice().sort((a, b) => a.createdAt - b.createdAt);
+  const sorted = posts.slice().sort((a, b) => a.createdAt - b.createdAt);
+  // Plus de 60 photos : on en garde 60 réparties sur toute la soirée (du début à la fin), pas seulement les 60 premières.
+  const withImg = sorted.filter((p) => p.image);
+  const skipped = Math.max(0, withImg.length - MAX_PHOTOS);
+  const keep = skipped ? new Set(Array.from({ length: MAX_PHOTOS }, (_, j) => withImg[Math.round(j * (withImg.length - 1) / (MAX_PHOTOS - 1))])) : null;
+  const list = keep ? sorted.filter((p) => !p.image || keep.has(p)) : sorted;
   let font = '';
   try { const r = await fetch('fonts/caveat-latin.woff2'); if (r.ok) font = await toDataUrl(await r.blob()); } catch (_) {} // repli : polices système
   let logoData = '';
@@ -96,6 +105,7 @@ export const buildLivre = async (posts, { headers = {}, eventName = '', logo = n
   }
   pages.push('<section class="page end"><div class="merci hand">Merci à tous&nbsp;!</div>'
     + (logoData ? '<img src="' + logoData + '" alt="">' : '')
+    + (skipped ? '<div class="miss">' + MAX_PHOTOS + ' photos choisies sur ' + withImg.length + ', réparties sur toute la soirée.</div>' : '')
     + (failed ? '<div class="miss">' + failed + ' photo(s) n\'ont pas pu être récupérées.</div>' : '')
     + '<div class="sig">Réalisé par wallovo.art</div></section>');
 
@@ -105,5 +115,5 @@ export const buildLivre = async (posts, { headers = {}, eventName = '', logo = n
     + CSS + '</style></head><body>'
     + '<div class="bar"><span>A4 · ' + (pages.length) + ' pages · cocher « Graphiques d\'arrière-plan »</span><button onclick="print()">🖨️ Imprimer / PDF</button></div>'
     + pages.join('') + '</body></html>';
-  return { html, photos, notes, failed, pages: pages.length };
+  return { html, photos, notes, failed, skipped, pages: pages.length };
 };

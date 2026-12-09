@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#17121f">
-<title>Le Mur</title>
+<title>Wallovo</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%93%B8%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -20,7 +20,7 @@
   let cfg = { eventName: 'Le Mur', reactions: [] };
   try { cfg = await Mur.config(); } catch (_) {}
   Mur.brand(document.getElementById('evt'), cfg);
-  document.title = cfg.eventName + ' — Le Mur';
+  document.title = cfg.eventName + ' — Wallovo';
   // Affichage : colonnes verticales (par défaut) ou « paysage » (défilement horizontal, pour TV / tablette / téléphone couché)
   const orient = document.getElementById('orient');
   const setLand = (on, save) => {

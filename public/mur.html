@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="topbar"><a href="./" id="evt">Le Mur</a><span class="tools"><button class="pill" id="orient" type="button" aria-pressed="false">↔ Paysage</button><span class="pill" id="count">0</span></span></div>
+<div class="topbar"><a href="./" id="evt">Wallovo</a><span class="tools"><button class="pill" id="orient" type="button" aria-pressed="false">↔ Paysage</button><span class="pill" id="count">0</span></span></div>
 <div id="empty" class="empty" hidden>Le mur est vide… sois le premier à poster ! 📸</div>
 <main class="grid" id="grid"></main>
 <a class="btn fab" href="./">＋ Ajouter</a>
@@ -17,7 +17,7 @@
 <script>
 (async () => {
   const grid = document.getElementById('grid'), empty = document.getElementById('empty'), count = document.getElementById('count');
-  let cfg = { eventName: 'Le Mur', reactions: [] };
+  let cfg = { eventName: 'Wallovo', reactions: [] };
   try { cfg = await Mur.config(); } catch (_) {}
   Mur.brand(document.getElementById('evt'), cfg);
   document.title = cfg.eventName + ' — Wallovo';

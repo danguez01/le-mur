@@ -39,18 +39,18 @@ html,body{margin:0;background:#e9e4dc;font-family:system-ui,-apple-system,"Segoe
 .pola{background:#fff;box-shadow:0 1.2mm 3mm rgba(0,0,0,.18);padding:3.5mm 3.5mm 0;width:100%;height:100%;display:flex;flex-direction:column}
 .pola .ph{flex:1;min-height:0;background:#eee center/cover no-repeat}
 .pola .who{text-align:center;font-size:17pt;line-height:1;padding:2.2mm 2mm 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pola .cap{text-align:center;font-size:13pt;line-height:1.05;color:#444;padding:0 3mm;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.pola .t{font-size:7pt;color:#8a857b;text-align:right;padding:1mm 0 2mm}
+.pola .cap{text-align:center;font-size:14pt;line-height:1.05;color:#444;padding:0 3mm;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pola .t{font-size:7pt;color:#5e536f;text-align:right;padding:1mm 0 2mm}
 .note{width:100%;height:100%;padding:8mm 7mm 5mm;display:flex;flex-direction:column;box-shadow:0 1.2mm 3mm rgba(0,0,0,.14)}
 .note .txt{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;font-size:19pt;line-height:1.15;overflow:hidden;word-break:break-word}
 .note .who{text-align:right;font-size:15pt}
 .note .t{font-size:7pt;color:#6e6479;text-align:right}
-.foot{position:absolute;left:12mm;right:12mm;bottom:6mm;display:flex;justify-content:space-between;font-size:7.5pt;color:#8a857b}
+.foot{position:absolute;left:12mm;right:12mm;bottom:6mm;display:flex;justify-content:space-between;font-size:7.5pt;color:#5e536f}
 .end{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30mm}
 .end .merci{font-size:46pt}
 .end img{max-width:45mm;max-height:30mm;object-fit:contain;margin-top:10mm}
-.end .sig{margin-top:12mm;font-size:9pt;color:#8a857b}
-.miss{font-size:9pt;color:#8a857b;margin-top:8mm}
+.end .sig{margin-top:12mm;font-size:9pt;color:#5e536f}
+.miss{font-size:9pt;color:#5e536f;margin-top:8mm}
 @media print{html,body{background:none}.bar{display:none}.page{margin:0;box-shadow:none}}
 `;
 

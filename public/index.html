@@ -15,10 +15,11 @@
   <h1 id="evt">La soirée</h1>
   <p class="sub">Un mur partagé en direct : photos, dessins, petits mots. Tout le monde le voit, tout de suite.</p>
   <div class="card stack">
-    <input id="name" type="text" maxlength="30" placeholder="Ton prénom (ou pseudo)" autocomplete="given-name">
-    <label class="row"><input id="ok" type="checkbox" style="margin-top:3px">
+    <input id="name" type="text" maxlength="30" aria-describedby="okMsg" placeholder="Ton prénom (ou pseudo)" autocomplete="given-name">
+    <label class="row" id="okRow"><input id="ok" type="checkbox" style="margin-top:3px" aria-describedby="okMsg">
       <span>J'accepte que mes photos et mes mots apparaissent sur le mur de la soirée, visible par les invités. Je peux supprimer mes publications quand je veux. Tout est effacé automatiquement après <b id="purge">30</b> jours.</span></label>
-    <button id="go" class="btn" disabled>C'est parti 🎉</button>
+    <p id="okMsg" class="okmsg" role="alert"></p>
+    <button id="go" class="btn">C'est parti 🎉</button>
   </div>
   <p class="hint">Pas de compte, aucune donnée personnelle demandée.</p>
 </section>
@@ -84,9 +85,21 @@
 
   /* ----- Bienvenue ----- */
   const name0 = Mur.LS('mur_name');
-  const check = () => { $('go').disabled = !($('ok').checked && $('name').value.trim()); };
+  // Le bouton reste actif : un clic incomplet montre ce qui manque au lieu d'un bouton grisé muet.
+  const say = (txt) => { const m = $('okMsg'); m.textContent = ''; if (txt) requestAnimationFrame(() => setTimeout(() => { m.textContent = txt; }, 30)); }; // vider puis réécrire : le lecteur d'écran réannonce
+  const flag = (el, row) => { if (document.activeElement && document.activeElement !== el) document.activeElement.blur(); // ferme le clavier
+    row.classList.add('need'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => el.focus({ preventScroll: true }), 250); };
+  const check = () => {
+    if ($('ok').checked) $('okRow').classList.remove('need');
+    if ($('name').value.trim()) $('name').classList.remove('need');
+    if ($('ok').checked && $('name').value.trim()) say('');
+  };
   $('name').oninput = check; $('ok').onchange = check;
-  $('go').onclick = () => { Mur.LS('mur_name', $('name').value.trim().slice(0, 30)); Mur.LS('mur_ok', '1'); home(); };
+  $('go').onclick = () => {
+    if (!$('name').value.trim()) { say('Écris ton prénom pour commencer.'); return flag($('name'), $('name')); }
+    if (!$('ok').checked) { say('Coche la case pour partager tes photos.'); return flag($('ok'), $('okRow')); }
+    Mur.LS('mur_name', $('name').value.trim().slice(0, 30)); Mur.LS('mur_ok', '1'); home();
+  };
   $('changeName').onclick = (e) => { e.preventDefault(); $('name').value = Mur.LS('mur_name') || ''; $('ok').checked = true; check(); show('s-welcome'); };
 
   /* ----- Accueil ----- */

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Wallovo — connecter la télé</title>
+<!-- Page provisoire, fonctionnelle : à remplacer par la maquette de Ruben (mêmes appels : tv/etat toutes les 2 s). -->
+<style>
+ html,body{margin:0;height:100%;background:#17121f;color:#fbf7f2;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+ body{display:grid;place-items:center;text-align:center}
+ h1{font-size:4vh;font-weight:700;margin:0 0 4vh}
+ #code{font-size:18vh;font-weight:800;letter-spacing:2vh;color:#ffd166;font-variant-numeric:tabular-nums}
+ p{font-size:2.6vh;color:#9c91ab;margin:4vh 0 0}
+ .brand{position:fixed;left:3vh;top:3vh;font-weight:800;font-size:3vh}.brand span{color:#ff6b4a}
+</style>
+</head>
+<body>
+<div class="brand">wallovo<span>.</span></div>
+<main>
+  <h1>Connecter cette télé à la soirée</h1>
+  <div id="code" aria-live="polite">······</div>
+  <p id="hint">Dans l'admin de ta soirée, ouvre « Connecter une télé » et tape ce code.</p>
+</main>
+<script>
+(() => {
+  const $ = (i) => document.getElementById(i);
+  const tick = async () => {
+    try {
+      const r = await fetch('/tv/etat', { cache: 'no-store', credentials: 'same-origin' });
+      if (r.status === 429) return setTimeout(tick, 5000);
+      const d = await r.json();
+      if (d.state === 'linked') { location.replace(d.url); return; }
+      if (d.state === 'expired') { location.replace('/tv'); return; }
+      $('code').textContent = d.code;
+      $('hint').textContent = "Dans l'admin de ta soirée, ouvre « Connecter une télé » et tape ce code. Il reste " + Math.ceil(d.expiresIn / 60) + ' min.';
+    } catch (_) {}
+    setTimeout(tick, 2000);
+  };
+  tick();
+})();
+</script>
+</body>
+</html>

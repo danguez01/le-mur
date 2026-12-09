@@ -60,7 +60,8 @@ html,body{height:100%;overflow:hidden;cursor:none}
   try { cfg = await Mur.config(); } catch (_) {}
   Mur.brand(document.getElementById('title'), cfg, 1.8);
   // Le QR contient le code de soirée : il n'est affiché que depuis un navigateur où l'admin s'est connecté.
-  try { const k = Mur.LS('mur_admin'); if (k) { const r = await fetch('qr.svg', { headers: { 'x-admin-key': k } });
+  // QR : avec la clé admin de ce navigateur, sinon celui d'une télé appairée (si l'organisateur l'a autorisé)
+  try { const k = Mur.LS('mur_admin'); { const r = k ? await fetch('qr.svg', { headers: { 'x-admin-key': k } }) : await fetch('qr-tv.svg');
     if (r.ok) { document.getElementById('qrimg').src = URL.createObjectURL(await r.blob()); document.getElementById('qr').hidden = false; stage.classList.add('qr'); } } } catch (_) {}
   // Quatre photos en même temps, en rangée (les selfies sont en portrait).
   const MAX = 4, FILL_MS = 900, STEP_MS = 3500;

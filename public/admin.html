@@ -22,6 +22,7 @@
       <a class="btn alt" id="qrlink" target="_blank">🔳 QR code à imprimer</a>
       <a class="btn yellow" id="zip">⬇️ Tout télécharger (zip)</a>
       <button class="btn yellow" id="pola" type="button">📸 Photos en Polaroïd (zip)</button>
+      <button class="btn yellow" id="livre" type="button">📖 Livre d'or à imprimer (A4)</button>
     </div>
     <div class="card stack" style="margin-top:12px"><b>Lien d'invitation (contient le code de soirée)</b>
       <input id="invite" type="text" readonly><button class="btn small alt" id="copy">Copier le lien</button>
@@ -72,6 +73,21 @@
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
       Mur.toast(r.count + ' Polaroïds ✔' + (r.skipped ? ' (' + r.skipped + ' mot(s) sans photo ignoré(s))' : '') + (r.failed ? ' — ' + r.failed + ' en échec' : ''), 6000);
     } catch (e) { Mur.toast('Export impossible : ' + e.message, 5000); }
+    finally { btn.disabled = false; btn.textContent = label; }
+  };
+  /* ----- Livre d'or A4 (fait dans le navigateur, rien de plus côté serveur) ----- */
+  $('livre').onclick = async () => {
+    const btn = $('livre'), label = btn.textContent; btn.disabled = true; btn.textContent = '⏳ Préparation…';
+    const w = window.open('', '_blank'); // ouvert tout de suite, sinon le navigateur bloque la fenêtre
+    try {
+      const { buildLivre } = await import('./livre.js?key=' + encodeURIComponent(key));
+      const posts = await Mur.api('api/posts', { headers: H() });
+      const r = await buildLivre(posts, { headers: H(), eventName: cfg.eventName, logo: cfg.logo, onProgress: (i, n) => { btn.textContent = '⏳ Livre ' + i + ' / ' + n; } });
+      if (!r.photos && !r.notes) { if (w) w.close(); Mur.toast('Rien à mettre dans le livre pour le moment.', 4000); return; }
+      const url = URL.createObjectURL(new Blob([r.html], { type: 'text/html' }));
+      if (w) w.location.href = url; else location.href = url;
+      Mur.toast('Livre prêt : ' + r.pages + ' pages ✔' + (r.failed ? ' — ' + r.failed + ' photo(s) en échec' : ''), 6000);
+    } catch (e) { if (w) w.close(); Mur.toast('Livre impossible : ' + e.message, 5000); }
     finally { btn.disabled = false; btn.textContent = label; }
   };
   /* ----- Logo ----- */

@@ -13,6 +13,7 @@ button{font:inherit;cursor:pointer;border:0;color:inherit}
 h1{font-size:26px;margin:6px 0 2px;letter-spacing:-.02em}
 h1,h2,.topbar b,.topbar a,.wv{font-family:var(--display)}
 .wv{font-weight:800;letter-spacing:-.02em}
+.wv .dot{color:var(--pink)}
 .sub{color:var(--muted);margin:0 0 18px;font-size:15px}
 .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:16px;border-radius:var(--r);font-weight:700;font-size:18px;background:var(--pink);color:var(--bg);text-decoration:none;box-shadow:0 8px 24px #ff6b4a44}
 .btn.alt{color:#fff;background:var(--bg2);box-shadow:none;border:1px solid #ffffff22}

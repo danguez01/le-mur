@@ -1,6 +1,8 @@
 /* Écriture manuscrite hébergée sur le serveur : identique sur téléphone, télé et ordinateur (Caveat, licence OFL) */
 @font-face{font-family:"Caveat Mur";src:url(fonts/caveat-latin.woff2) format("woff2");font-weight:400 700;font-display:swap}
-:root{--bg:#17121f;--bg2:#231c2e;--card:#fff;--ink:#2a2233;--muted:#9c91ab;--pink:#ff6b4a;--yellow:#ffd166;--teal:#7fd1c7;--r:18px;
+/* Titres et barre du haut : Bricolage Grotesque hébergée sur le serveur (licence OFL, fonts/OFL-Bricolage.txt) */
+@font-face{font-family:"Bricolage Mur";src:url(fonts/bricolage-latin.woff2) format("woff2");font-weight:500 800;font-display:swap}
+:root{--bg:#17121f;--bg2:#231c2e;--card:#fff;--ink:#2a2233;--muted:#9c91ab;--pink:#ff6b4a;--yellow:#ffd166;--teal:#7fd1c7;--r:18px;--display:"Bricolage Mur",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 [hidden]{display:none !important}
 --hand:"Caveat Mur","Bradley Hand","Segoe Print","Marker Felt","Comic Sans MS",cursive}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -9,6 +11,8 @@ body{background:radial-gradient(1200px 600px at 10% -10%,#3a304788,transparent),
 button{font:inherit;cursor:pointer;border:0;color:inherit}
 .wrap{max-width:560px;margin:0 auto;padding:16px 16px 90px}
 h1{font-size:26px;margin:6px 0 2px;letter-spacing:-.02em}
+h1,h2,.topbar b,.topbar a,.wv{font-family:var(--display)}
+.wv{font-weight:800;letter-spacing:-.02em}
 .sub{color:var(--muted);margin:0 0 18px;font-size:15px}
 .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:16px;border-radius:var(--r);font-weight:700;font-size:18px;background:var(--pink);color:var(--bg);text-decoration:none;box-shadow:0 8px 24px #ff6b4a44}
 .btn.alt{color:#fff;background:var(--bg2);box-shadow:none;border:1px solid #ffffff22}
